@@ -2509,13 +2509,13 @@ function renderDriveCard(){
   box.className = 'folder-state ' + (st === 'ok' ? 'ok' : st === 'perm' ? 'warn' : st === 'error' ? 'err' : '');
   if(st === 'unsupported') t.textContent = 'Google Drive backup is not set up for this site yet.';
   else if(st === 'off') t.textContent = 'Not connected — sign in with Google to back up and sync across devices.';
-  else if(st === 'perm') t.textContent = 'Signed in, but Google needs you to reconnect.';
+  else if(st === 'perm') t.textContent = 'Your Drive backup is saved, but Google needs you to reconnect before syncing can continue.';
   else if(st === 'syncing') t.textContent = 'Syncing with Google Drive…';
   else if(st === 'error') t.textContent = gdrive.msg || 'Sync problem.';
   else t.textContent = 'Connected to Drive · "' + DRIVE_FOLDER_NAME + '/' + DRIVE_FILE_NAME + '" · last synced ' + fmtTime(gdrive.at);
   const btn = $('#connectDrive');
   btn.hidden = st === 'unsupported';
-  btn.textContent = st === 'perm' ? 'Reconnect' : gAccessToken ? 'Switch account' : 'Connect Google Drive';
+  btn.textContent = st === 'perm' ? 'Reconnect' : (gAccessToken && Date.now() < gTokenExp - 60000) ? 'Switch account' : 'Connect Google Drive';
   $('#driveSyncNowBtn').hidden = !gAccessToken || st === 'perm';
   $('#disconnectDrive').hidden = !gAccessToken;
 }
@@ -2542,7 +2542,8 @@ function getAccessToken(opts){
       try{ sessionStorage.setItem(DRIVE_TOKEN_KEY, JSON.stringify({t: gAccessToken, exp: gTokenExp})); }catch(e){}
       resolve(gAccessToken);
     };
-    tc.requestAccessToken({prompt: opts.interactive ? 'consent' : ''});
+    // Reuse the existing Google authorization by default. Only request consent when explicitly switching accounts.
+    tc.requestAccessToken({prompt: opts.consent ? 'consent select_account' : ''});
   });
 }
 async function driveFetch(url, options, retried){
@@ -2591,7 +2592,15 @@ async function driveUpload(folderId, fileId, text){
 }
 function scheduleDriveSync(now){ if(!gAccessToken) return; clearTimeout(driveTimer); driveTimer = setTimeout(() => queueDriveSync({quiet: true}), now ? 0 : 800); }
 function queueDriveSync(opts){
-  driveChain = driveChain.then(() => driveSyncNow(opts || {})).catch(err => { console.error(err); setDrive('error', 'Could not sync with Google Drive: ' + (err && err.message || err)); });
+  driveChain = driveChain.then(() => driveSyncNow(opts || {})).catch(err => {
+    console.error(err);
+    const message = (err && err.message || String(err));
+    if(!gAccessToken || /interaction_required|consent_required|login_required|popup_closed_by_user|access_denied/i.test(message)){
+      setDrive('perm', 'Google needs you to reconnect before syncing can continue.');
+    }else{
+      setDrive('error', 'Could not sync with Google Drive: ' + message);
+    }
+  });
   return driveChain;
 }
 async function driveSyncNow(opts){
@@ -2634,7 +2643,8 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden && gAc
 async function connectDrive(){
   if(!DRIVE_READY){ toast('Google Drive backup is not configured for this site yet.'); return; }
   try{
-    await getAccessToken({interactive: true, force: true});
+    // A normal reconnect reuses the existing grant; only use consent when the user chooses Switch account.
+    await getAccessToken({force: true, consent: !!gAccessToken && Date.now() < gTokenExp - 60000});
     const ids = readDriveIds(); driveFolderId = ids.folderId || null; driveFileId = ids.fileId || null;
     await queueDriveSync({quiet: true});
     if(gdrive.state === 'ok') toast('Google Drive connected — ' + plural(Object.keys(db.months).length, 'month') + ' and ' + plural(Object.keys(db.loans).length, 'loan') + ' in sync');
@@ -2659,7 +2669,7 @@ function initDrive(){
     const saved = JSON.parse(sessionStorage.getItem(DRIVE_TOKEN_KEY) || 'null');
     if(saved && saved.exp > Date.now()){ gAccessToken = saved.t; gTokenExp = saved.exp; queueDriveSync({quiet: true}); return; }
   }catch(e){}
-  setDrive('off');
+  setDrive((driveFolderId || driveFileId) ? 'perm' : 'off');
 }
 
 /* =====================================================================
