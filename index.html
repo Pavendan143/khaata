@@ -162,6 +162,10 @@ table.tbl{width:100%;border-collapse:collapse}
 .tbl .input:focus{border-color:var(--pri);background-color:var(--input-bg)}
 .tbl td.acts{width:1%;white-space:nowrap}
 .tbl .input.num{min-width:80px}
+.spend-date{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tbl .spend-date .input{width:auto;flex:0 0 auto;min-width:0;font-size:13.5px}
+.spend-date b{font-size:11.5px;font-weight:700;color:var(--pri);background:var(--line-2);padding:3px 8px;border-radius:99px}
+.spend-date b:empty{display:none}
 .tbl td.first .input{min-width:130px;font-weight:600}
 .tbl input[type=date]{min-width:0;width:150px}
 .tbl select.input{width:100%;padding:8px 28px 8px 9px;min-width:136px;font-size:13.5px;font-weight:500;background-position:right 8px center}
@@ -174,12 +178,19 @@ table.tbl{width:100%;border-collapse:collapse}
 .totals>div{background:var(--surface-2);padding:12px 18px}
 .totals span{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
 .totals b{font-variant-numeric:tabular-nums;font-size:16px;font-weight:800;white-space:nowrap;letter-spacing:-.01em}
+.totals1{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:1px;background:var(--line-2);border-top:1px solid var(--line)}
+.totals1>div{background:var(--surface-2);padding:12px 18px}
+.totals1 span{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+.totals1 b{font-variant-numeric:tabular-nums;font-size:16px;font-weight:800;white-space:nowrap;letter-spacing:-.01em}
 .mini-empty{padding:32px 18px;text-align:center;color:var(--ink-3);font-size:13.5px}
 th.sel,td.sel{width:38px;text-align:center}
 td.sel input,th.sel input{width:17px;height:17px;cursor:pointer;accent-color:var(--pri)}
 .totals.chk-sum{background:var(--amber-line);border-top-color:var(--amber-line)}
 .totals.chk-sum>div{background:var(--amber-tint)}
 .totals.chk-sum b{color:var(--amber)}
+.totals1.chk-sum{background:var(--amber-line);border-top-color:var(--amber-line)}
+.totals1.chk-sum>div{background:var(--amber-tint)}
+.totals1.chk-sum b{color:var(--amber)}
 .tbl-wrap{overflow-x:auto}
 .scroll-box{max-height:340px;overflow-y:auto}
 .exp-scroll{max-height:460px;overflow-x:auto}
@@ -477,6 +488,10 @@ ul.safe li::before{content:"✓";position:absolute;left:0;top:1px;width:20px;hei
   .stat .value{font-size:17px}
   .totals b{font-size:14px}
   .totals>div{padding:10px 12px}
+  .totals1 b{font-size:14px}
+  .totals1>div{padding:10px 12px;min-width:0}
+  .totals1 span{font-size:10.5px;letter-spacing:.03em}
+  .totals1:has(>div:nth-child(4)){grid-template-columns:1fr 1fr}
   .card-head{padding:14px 16px}
   .input,select.input,.month-nav input{font-size:16px}
   .tbl.stack thead{display:none}
@@ -496,6 +511,9 @@ ul.safe li::before{content:"✓";position:absolute;left:0;top:1px;width:20px;hei
   .tbl.stack .input.num{text-align:left;min-width:0}
   .tbl.stack td.first .input{min-width:0}
   .tbl.stack input[type=date]{min-width:0}
+  .tbl.stack .spend-date{flex-wrap:wrap;gap:6px}
+  .tbl.stack .spend-date .input{width:100%}
+  .tbl.stack .spend-date b{font-size:12px}
   .tbl.stack select.input{min-width:0}
   .tbl.stack td.out{align-self:end;padding-bottom:9px}
   .hist-row td{padding:0}
@@ -598,24 +616,24 @@ textarea.input{resize:vertical;min-height:170px;line-height:1.6;display:block}
     </div>
 
     <div class="kpi-row" id="ledgerKpis"></div>
-
+    <div class="card">
+      <div class="card-head"><h2><span class="ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h12v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><path d="M16 14.5h.01"/></svg></span>Monthly expenses</h2><span class="meta" id="expMeta"></span></div>
+      <div class="scroll-box exp-scroll">
+        <table class="tbl stack">
+          <thead><tr><th class="sel"><input type="checkbox" id="expSelAll" title="Select all"></th><th style="width:30%">Category</th><th>Paid via</th><th>Date</th><th class="r">Amount</th><th class="r">Paid</th><th class="r">Remaining</th><th></th></tr></thead>
+          <tbody id="expBody"></tbody>
+        </table>
+      </div>
+      <div class="totals1" id="expTotals"></div>
+      <div class="totals1 chk-sum" id="expSelTotals" hidden></div>
+      <div class="card-foot">
+        <button class="btn ghost sm" id="addExp" type="button">+ Add category</button>
+        <button class="btn ghost sm" id="payAllExp" type="button">✓ Mark all paid</button>
+      </div>
+    </div>
     <div class="ledger-grid">
       <div>
-        <div class="card">
-          <div class="card-head"><h2><span class="ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h12v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><path d="M16 14.5h.01"/></svg></span>Monthly expenses</h2><span class="meta" id="expMeta"></span></div>
-          <div class="scroll-box exp-scroll">
-          <table class="tbl stack">
-            <thead><tr><th class="sel"><input type="checkbox" id="expSelAll" title="Select all"></th><th style="width:30%">Category</th><th>Paid via</th><th class="r">Amount</th><th class="r">Paid</th><th class="r">Remaining</th><th></th></tr></thead>
-            <tbody id="expBody"></tbody>
-          </table>
-          </div>
-          <div class="totals" id="expTotals"></div>
-          <div class="totals chk-sum" id="expSelTotals" hidden></div>
-          <div class="card-foot">
-            <button class="btn ghost sm" id="addExp" type="button">+ Add category</button>
-            <button class="btn ghost sm" id="payAllExp" type="button">✓ Mark all paid</button>
-          </div>
-        </div>
+        
 
         <div class="card">
           <div class="card-head"><h2><span class="ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h3"/></svg></span>Credit card bills</h2><span class="meta" id="cardMeta"></span></div>
@@ -646,7 +664,7 @@ textarea.input{resize:vertical;min-height:170px;line-height:1.6;display:block}
           <div class="card-head"><h2><span class="ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>Investments</h2><span class="meta" id="invMeta"></span></div>
           <div class="inv-strip" id="invStrip"></div>
           <table class="tbl stack">
-            <thead><tr><th style="width:34%">Fund / stock</th><th>Type</th><th class="r">Invested</th><th class="r">Redeemed</th><th></th></tr></thead>
+            <thead><tr><th style="width:34%">Fund / stock</th><th>Type</th><th>Kind</th><th>Date</th><th class="r">Invested</th><th class="r">Redeemed</th><th></th></tr></thead>
             <tbody id="invBody"></tbody>
           </table>
           <div class="totals" id="invTotals"></div>
@@ -976,10 +994,11 @@ function normNote(n, fid){
     color: (typeof n.color === 'string' && n.color in NOTE_COLORS) ? n.color : '', pinned: !!n.pinned,
     createdAt: Number(n.createdAt) || 0, updatedAt: Math.max(0, Number(n.updatedAt) || 0)};
 }
+function dayNum(v){ const n = Math.round(Number(v)); return n >= 1 && n <= 31 ? n : 0; }
 function normSettings(st){
   st = (st && typeof st === 'object') ? st : {};
   return {
-    cards: normRows(st.cards, (r, id) => ({id, name: String(r.name ?? '').slice(0, 60), type: r.type === 'debit' ? 'debit' : 'credit'}), 'card'),
+    cards: normRows(st.cards, (r, id) => ({id, name: String(r.name ?? '').slice(0, 60), type: r.type === 'debit' ? 'debit' : 'credit', billDay: dayNum(r.billDay), dueDay: dayNum(r.dueDay)}), 'card'),
     utilBills: normRows(st.utilBills, (r, id) => ({id, name: String(r.name ?? '').slice(0, 40)}), 'ub'),
     updatedAt: Math.max(0, Number(st.updatedAt) || 0)
   };
@@ -992,11 +1011,11 @@ function normMonth(m){
   m = (m && typeof m === 'object') ? m : {};
   return {
     salary: r2(m.salary),
-    expenses: normRows(m.expenses, (r, id) => ({id, cat: String(r.cat ?? ''), amt: r2(r.amt), paid: r2(r.paid), mode: String(r.mode ?? '').slice(0, 60)}), 'e'),
-    cards: normRows(m.cards, (r, id) => ({id, name: String(r.name ?? ''), bill: r2(r.bill), paid: r2(r.paid), due: validISO(r.due)}), 'c'),
-    utilities: normRows(m.utilities, (r, id) => ({id, name: String(r.name ?? '').slice(0, 60), category: String(r.category ?? '').slice(0, 40), bill: r2(r.bill), paid: r2(r.paid), due: validISO(r.due)}), 'u'),
+    expenses: normRows(m.expenses, (r, id) => ({id, cat: String(r.cat ?? ''), amt: r2(r.amt), paid: r2(r.paid), mode: String(r.mode ?? '').slice(0, 60), date: validISO(r.date)}), 'e'),
+    cards: normRows(m.cards, (r, id) => ({id, name: String(r.name ?? ''), bill: r2(r.bill), paid: r2(r.paid), due: validISO(r.due), cid: String(r.cid ?? ''), manual: !!r.manual}), 'c'),
+    utilities: normRows(m.utilities, (r, id) => ({id, name: String(r.name ?? '').slice(0, 60), category: String(r.category ?? '').slice(0, 40), bill: r2(r.bill), paid: r2(r.paid), due: validISO(r.due), lid: String(r.lid ?? ''), ei: Math.max(0, Math.round(num(r.ei)))}), 'u'),
     credits: normRows(m.credits, (r, id) => ({id, cat: String(r.cat ?? ''), amt: r2(r.amt)}), 'k'),
-    investments: normRows(m.investments, (r, id) => ({id, name: String(r.name ?? '').slice(0, 80), type: INV_TYPES[r.type] ? r.type : 'mf', inv: Math.max(0, r2(r.inv)), red: Math.max(0, r2(r.red))}), 'v'),
+    investments: normRows(m.investments, (r, id) => ({id, name: String(r.name ?? '').slice(0, 80), type: INV_TYPES[r.type] ? r.type : 'mf', inv: Math.max(0, r2(r.inv)), red: Math.max(0, r2(r.red)), date: validISO(r.date), kind: r.kind === 'sip' ? 'sip' : 'buy', plan: Math.max(0, r2(r.plan))}), 'v'),
     updatedAt: Math.max(0, Number(m.updatedAt) || 0)
   };
 }
@@ -1102,24 +1121,35 @@ function mergeDB(base, inc){
 }
 
 /* ---------- calculations ---------- */
+// An expense paid on a credit card that has a bill/due cycle is settled through that card's bill, so it must not be counted
+// again as its own commitment (the card bill already contains it).
+function onCardBill(r){
+  if(!(num(r.amt) > 0) || !r.date || !String(r.mode).startsWith('card:')) return false;
+  const c = cardById(String(r.mode).slice(5));
+  return !!c && c.type === 'credit' && !!c.billDay && !!c.dueDay;
+}
 function totals(m){
-  const sum = (a, f) => a.reduce((x, r) => x + num(r[f]), 0);
-  const pos = (a, f1, f2) => a.reduce((x, r) => x + Math.max(0, num(r[f1]) - num(r[f2])), 0);
+  const sum = (a, f) => r2(a.reduce((x, r) => x + num(r[f]), 0));
+  const pos = (a, f1, f2) => r2(a.reduce((x, r) => x + Math.max(0, num(r[f1]) - num(r[f2])), 0));
+  const ex = m.expenses.filter(r => !onCardBill(r));
   const t = {
     salary: num(m.salary), credit: sum(m.credits, 'amt'),
-    expAmt: sum(m.expenses, 'amt'), expPaid: sum(m.expenses, 'paid'), expRem: pos(m.expenses, 'amt', 'paid'),
+    expAmt: sum(ex, 'amt'), expPaid: sum(ex, 'paid'), expRem: pos(ex, 'amt', 'paid'),
     cardBill: sum(m.cards, 'bill'), cardPaid: sum(m.cards, 'paid'), cardRem: pos(m.cards, 'bill', 'paid'),
     utilBill: sum(m.utilities, 'bill'), utilPaid: sum(m.utilities, 'paid'), utilRem: pos(m.utilities, 'bill', 'paid')
   };
-  t.income = t.salary + t.credit;
-  t.committed = t.expAmt + t.cardBill + t.utilBill;
-  t.paid = t.expPaid + t.cardPaid + t.utilPaid;
-  t.pending = t.expRem + t.cardRem + t.utilRem;
-  t.inv = sum(m.investments, 'inv'); t.red = sum(m.investments, 'red'); t.netInv = t.inv - t.red;
-  t.balance = t.income - t.committed - t.netInv;   // left once every bill is paid and investments done
-  t.avail = t.income - t.paid - t.netInv;          // in hand right now
-  t.openItems = m.expenses.filter(r => num(r.amt) > num(r.paid)).length + m.cards.filter(r => num(r.bill) > num(r.paid)).length + m.utilities.filter(r => num(r.bill) > num(r.paid)).length;
-  t.items = m.expenses.filter(r => num(r.amt) > 0).length + m.cards.filter(r => num(r.bill) > 0).length + m.utilities.filter(r => num(r.bill) > 0).length;
+  t.income = r2(t.salary + t.credit);
+  t.committed = r2(t.expAmt + t.cardBill + t.utilBill);
+  t.paid = r2(t.expPaid + t.cardPaid + t.utilPaid);
+  t.pending = r2(t.expRem + t.cardRem + t.utilRem);
+  t.inv = sum(m.investments, 'inv'); t.red = sum(m.investments, 'red'); t.netInv = r2(t.inv - t.red);
+  // SIPs planned for this month but not yet invested are still going out, so they reduce what is left
+  t.sipPending = m.investments.reduce((x, r) => x + (r.kind === 'sip' && !num(r.inv) ? num(r.plan) : 0), 0);
+  t.sipPending = r2(t.sipPending);
+  t.balance = r2(t.income - t.committed - t.netInv - t.sipPending);   // left once every bill is paid and investments done
+  t.avail = r2(t.income - t.paid - t.netInv);          // in hand right now
+  t.openItems = ex.filter(r => num(r.amt) > num(r.paid)).length + m.cards.filter(r => num(r.bill) > num(r.paid)).length + m.utilities.filter(r => num(r.bill) > num(r.paid)).length;
+  t.items = ex.filter(r => num(r.amt) > 0).length + m.cards.filter(r => num(r.bill) > 0).length + m.utilities.filter(r => num(r.bill) > 0).length;
   return t;
 }
 function cardStatus(r){
@@ -1134,6 +1164,26 @@ function cardStatus(r){
   return {cls: 'info', text: 'Due in ' + d + 'd'};
 }
 function cardById(id){ return db.settings.cards.find(c => c.id === id); }
+function cardByName(n){ n = String(n || '').trim().toLowerCase(); return n ? db.settings.cards.find(c => c.type === 'credit' && c.name.trim().toLowerCase() === n) : null; }
+// Statement is generated on billDay of the month; payment is due on dueDay — same month if it falls after the bill day, otherwise the next month.
+function cardCycle(c, key){
+  if(!c || !c.billDay || !c.dueDay) return null;
+  const y = +key.slice(0, 4), mo = +key.slice(5, 7);
+  const clamp = (yy, mm, d) => yy + '-' + pad(mm) + '-' + pad(Math.min(d, new Date(yy, mm, 0).getDate()));
+  const ny = mo === 12 ? y + 1 : y, nm = mo === 12 ? 1 : mo + 1;
+  return {bill: clamp(y, mo, c.billDay), due: c.dueDay > c.billDay ? clamp(y, mo, c.dueDay) : clamp(ny, nm, c.dueDay)};
+}
+function fmtShort(iso){ return new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', {day: 'numeric', month: 'short'}); }
+function cardHint(r){
+  const cy = cardCycle(cardByName(r.name), curKey); if(!cy) return '';
+  return 'Bill ' + fmtShort(cy.bill) + ' · due ' + fmtShort(cy.due);
+}
+// When a bill amount is entered (or a card chosen) and no due date is set, fill it from the card's cycle.
+function autoDue(r, tr){
+  const cy = cardCycle(cardByName(r.name), curKey);
+  if(cy && num(r.bill) > 0 && !r.due){ r.due = cy.due; const d = $('[data-f=due]', tr); if(d) d.value = r.due; }
+  const h = $('[data-out=hint]', tr); if(h) h.textContent = cardHint(r);
+}
 function modeLabel(v){
   if(!v) return '';
   if(MODES[v]) return MODES[v];
@@ -1400,15 +1450,22 @@ function templateFor(key){
   if(p){
     m.salary = p.salary;
     m.expenses = p.expenses.filter(r => r.cat.trim()).map(r => ({id: uid('e'), cat: r.cat, amt: 0, paid: 0, mode: r.mode}));
+    // Only SIPs repeat every month (pending until marked invested); one-off purchases/redemptions don't carry over.
     const seenInv = new Set();
-    m.investments = p.investments.filter(r => { const k = r.type + '|' + r.name.trim().toLowerCase(); if(!r.name.trim() || seenInv.has(k)) return false; seenInv.add(k); return true; })
-      .map(r => ({id: uid('v'), name: r.name, type: r.type, inv: 0, red: 0}));
+    m.investments = p.investments.filter(r => { const k = r.type + '|' + r.name.trim().toLowerCase(); if(r.kind !== 'sip' || !r.name.trim() || seenInv.has(k)) return false; seenInv.add(k); return true; })
+      .map(r => {
+        let date = '';
+        if(r.date){ const last = new Date(+key.slice(0, 4), +key.slice(5, 7), 0).getDate(); date = key + '-' + pad(Math.min(Number(r.date.slice(8, 10)), last)); }
+        return {id: uid('v'), name: r.name, type: r.type, inv: 0, red: 0, date, kind: 'sip', plan: r.plan || r.inv};
+      });
     m.cards = p.cards.filter(r => r.name.trim()).map(r => {
       let due = '';
-      if(r.due){ const day = Number(r.due.slice(8, 10)); const last = new Date(+key.slice(0, 4), +key.slice(5, 7), 0).getDate(); due = key + '-' + pad(Math.min(day, last)); }
+      const cy = cardCycle(cardByName(r.name), key);
+      if(cy) due = cy.due;
+      else if(r.due){ const day = Number(r.due.slice(8, 10)); const last = new Date(+key.slice(0, 4), +key.slice(5, 7), 0).getDate(); due = key + '-' + pad(Math.min(day, last)); }
       return {id: uid('c'), name: r.name, bill: 0, paid: 0, due};
     });
-    m.utilities = p.utilities.filter(r => r.name.trim()).map(r => {
+    m.utilities = p.utilities.filter(r => r.name.trim() && !r.lid).map(r => {
       let due = '';
       if(r.due){ const day = Number(r.due.slice(8, 10)); const last = new Date(+key.slice(0, 4), +key.slice(5, 7), 0).getDate(); due = key + '-' + pad(Math.min(day, last)); }
       return {id: uid('u'), name: r.name, category: r.category, bill: 0, paid: 0, due};
@@ -1437,15 +1494,25 @@ function expRow(r){
     <td class="sel"><input type="checkbox" class="rowchk" data-id="${esc(r.id)}"${expSelected.has(r.id) ? ' checked' : ''}></td>
     <td class="first full" data-label="Category"><input class="input" data-f="cat" value="${esc(r.cat)}" placeholder="Category" maxlength="80"></td>
     <td class="full" data-label="Paid via"><select class="input" data-f="mode" aria-label="Paid via">${modeOptions(r.mode)}</select></td>
+    <td data-label="Date">${dateCell(r)}</td>
     <td data-label="Amount"><input class="input num" data-f="amt" type="number" inputmode="decimal" min="0" step="0.01" value="${val0(r.amt)}" placeholder="0.00"></td>
     <td data-label="Paid"><input class="input num" data-f="paid" type="number" inputmode="decimal" min="0" step="0.01" value="${val0(r.paid)}" placeholder="0.00"></td>
     <td class="r out full" data-label="Remaining"><span class="amt" data-out="rem"></span></td>
     <td class="acts"><div class="row-actions"><button class="iconbtn" type="button" data-act="payfull" title="Mark fully paid">✓</button><button class="iconbtn del" type="button" data-act="del" title="Delete row">✕</button></div></td>
   </tr>`;
 }
+function isCreditMode(v){ const c = String(v || '').startsWith('card:') ? cardById(v.slice(5)) : null; return !!c && c.type === 'credit'; }
+function billHint(r){
+  const c = isCreditMode(r.mode) ? cardById(r.mode.slice(5)) : null;
+  if(!c || !c.billDay || !c.dueDay || !r.date) return c && !(c.billDay && c.dueDay) ? 'Set bill & due day in My cards' : '';
+  return '→ ' + monthLabel(billMonthOf(c, r.date)).replace(/ \d{4}$/, '') + ' bill';
+}
+function dateCell(r){
+  return `<div class="spend-date"><input class="input" data-f="date" type="date" value="${esc(r.date)}" aria-label="Date" title="Date — for credit cards this decides which month's bill the spend counts in"><b data-out="bm">${esc(billHint(r))}</b></div>`;
+}
 function cardRow(r){
   return `<tr data-id="${esc(r.id)}">
-    <td class="first full" data-label="Card"><input class="input" data-f="name" list="ccList" value="${esc(r.name)}" placeholder="e.g. HDFC Millennia" maxlength="80"></td>
+    <td class="first full" data-label="Card"><input class="input" data-f="name" list="ccList" value="${esc(r.name)}" placeholder="e.g. HDFC Millennia" maxlength="80"><div class="draft-note" data-out="hint" style="margin-top:3px">${esc(cardHint(r))}</div></td>
     <td data-label="Bill"><input class="input num" data-f="bill" type="number" inputmode="decimal" min="0" step="0.01" value="${val0(r.bill)}" placeholder="0.00"></td>
     <td data-label="Paid"><input class="input num" data-f="paid" type="number" inputmode="decimal" min="0" step="0.01" value="${val0(r.paid)}" placeholder="0.00"></td>
     <td class="r out" data-label="Remaining"><span class="amt" data-out="rem"></span><div data-out="st" style="margin-top:3px"></div></td>
@@ -1475,17 +1542,28 @@ function invRow(r){
   return `<tr data-id="${esc(r.id)}">
     <td class="first full" data-label="Fund / stock"><input class="input" data-f="name" list="invList" value="${esc(r.name)}" placeholder="e.g. Nifty 50 index fund" maxlength="80"></td>
     <td class="full" data-label="Type"><select class="input" data-f="type" aria-label="Type">${Object.keys(INV_TYPES).map(k => `<option value="${k}"${k === r.type ? ' selected' : ''}>${INV_TYPES[k]}</option>`).join('')}</select></td>
-    <td data-label="Invested"><input class="input num" data-f="inv" type="number" inputmode="decimal" min="0" step="0.01" value="${val0(r.inv)}" placeholder="0.00"></td>
+    <td data-label="Kind"><select class="input" data-f="kind" aria-label="Purchase or SIP"><option value="buy"${r.kind !== 'sip' ? ' selected' : ''}>Purchase</option><option value="sip"${r.kind === 'sip' ? ' selected' : ''}>SIP (monthly)</option></select></td>
+    <td data-label="${r.kind === 'sip' ? 'SIP date' : 'Date'}"><div class="spend-date"><input class="input" data-f="date" type="date" value="${esc(r.date)}" aria-label="Date" title="Counts in the month of this date — change it to move the entry to that month"><b data-out="ist">${esc(sipText(r))}</b></div></td>
+    <td data-label="Invested"><input class="input num" data-f="inv" type="number" inputmode="decimal" min="0" step="0.01" value="${val0(r.inv)}" placeholder="${r.kind === 'sip' && r.plan ? esc(String(r.plan)) : '0.00'}"></td>
     <td data-label="Redeemed"><input class="input num" data-f="red" type="number" inputmode="decimal" min="0" step="0.01" value="${val0(r.red)}" placeholder="0.00"></td>
-    <td class="acts"><div class="row-actions"><button class="iconbtn del" type="button" data-act="del" title="Delete row">✕</button></div></td>
+    <td class="acts"><div class="row-actions">${r.kind === 'sip' && !num(r.inv) && num(r.plan) ? '<button class="iconbtn" type="button" data-act="sipdone" title="Mark this month\'s SIP as invested">✓</button>' : ''}<button class="iconbtn del" type="button" data-act="del" title="Delete row">✕</button></div></td>
   </tr>`;
+}
+function sipText(r){
+  if(r.kind !== 'sip' || !(num(r.plan) || num(r.inv))) return '';
+  if(num(r.inv) > 0) return 'SIP done ✓';
+  if(!r.date) return 'Set SIP date';
+  const d = daysUntil(r.date);
+  return d < 0 ? 'SIP overdue ' + (-d) + 'd' : d === 0 ? 'SIP due today' : 'SIP due in ' + d + 'd';
 }
 function cardSpent(m, id){ return m.expenses.filter(r => r.mode === 'card:' + id).reduce((s, r) => s + num(r.amt), 0); }
 function renderMyCards(){
   const cards = db.settings.cards;
-  $('#myCards').innerHTML = cards.length ? `<table class="tbl stack"><thead><tr><th>Card name</th><th>Type</th><th class="r">This month</th><th></th></tr></thead><tbody>${cards.map(c => `<tr data-id="${esc(c.id)}">
+  $('#myCards').innerHTML = cards.length ? `<table class="tbl stack"><thead><tr><th>Card name</th><th>Type</th><th>Bill day</th><th>Due day</th><th class="r">This month</th><th></th></tr></thead><tbody>${cards.map(c => `<tr data-id="${esc(c.id)}">
       <td class="first full" data-label="Card name"><input class="input" data-cf="name" value="${esc(c.name)}" maxlength="60" placeholder="Card nickname"></td>
       <td data-label="Type"><select class="input" data-cf="type" aria-label="Card type"><option value="credit"${c.type === 'credit' ? ' selected' : ''}>Credit</option><option value="debit"${c.type === 'debit' ? ' selected' : ''}>Debit</option></select></td>
+      <td data-label="Bill day">${c.type === 'credit' ? `<input class="input num" data-cf="billDay" type="number" min="1" max="31" step="1" value="${c.billDay || ''}" placeholder="e.g. 5" aria-label="Statement generation day">` : '—'}</td>
+      <td data-label="Due day">${c.type === 'credit' ? `<input class="input num" data-cf="dueDay" type="number" min="1" max="31" step="1" value="${c.dueDay || ''}" placeholder="e.g. 25" aria-label="Payment due day">` : '—'}</td>
       <td class="r out" data-label="Spent this month"><span class="amt" data-spent="${esc(c.id)}"></span></td>
       <td class="acts"><div class="row-actions"><button class="iconbtn del" type="button" data-cact="del" title="Remove card">✕</button></div></td></tr>`).join('')}</tbody></table>`
     : '<div class="mini-empty">Add your credit and debit cards once — they show up in the “Paid via” dropdown for every month.</div>';
@@ -1525,15 +1603,16 @@ async function quickAddCard(defType){
   const ok = await modal({title: 'Add a card', enterValue: true, html: `
     <div class="field"><label class="lbl" for="qc-name">Card name</label><input class="input" id="qc-name" maxlength="60" placeholder="e.g. HDFC Millennia, SBI Debit"></div>
     <div class="field"><label class="lbl" for="qc-type">Type</label><select class="input" id="qc-type" style="width:100%"><option value="credit"${defType !== 'debit' ? ' selected' : ''}>Credit card</option><option value="debit"${defType === 'debit' ? ' selected' : ''}>Debit card</option></select></div>
+    <div class="field"><label class="lbl">Credit card cycle (optional)</label><div style="display:flex;gap:8px"><input class="input num" id="qc-bill" type="number" min="1" max="31" placeholder="Bill day e.g. 5"><input class="input num" id="qc-due" type="number" min="1" max="31" placeholder="Due day e.g. 25"></div></div>
     <div class="draft-note">A nickname is enough — never enter the card number.</div><div class="err-text" id="qc-err"></div>`,
     buttons: [{label: 'Cancel', cls: 'ghost', value: false}, {label: 'Add card', value: true, validate: () => {
       const n = $('#qc-name').value.trim(), t = $('#qc-type').value;
       if(!n){ $('#qc-err').textContent = 'Enter a card name.'; return false; }
       if(db.settings.cards.some(c => c.name.toLowerCase() === n.toLowerCase() && c.type === t)){ $('#qc-err').textContent = 'That card is already in your list.'; return false; }
-      vals = {name: n, type: t}; return true;
+      vals = {name: n, type: t, billDay: dayNum($('#qc-bill').value), dueDay: dayNum($('#qc-due').value)}; return true;
     }}]});
   if(!ok || !vals) return null;
-  const c = {id: uid('card'), name: vals.name, type: vals.type === 'debit' ? 'debit' : 'credit'};
+  const c = {id: uid('card'), name: vals.name, type: vals.type === 'debit' ? 'debit' : 'credit', billDay: vals.type === 'debit' ? 0 : vals.billDay, dueDay: vals.type === 'debit' ? 0 : vals.dueDay};
   db.settings.cards.push(c); touchSettings(); toast('Card added');
   return c.id;
 }
@@ -1545,10 +1624,10 @@ function renderLedger(){
   $('#monthPicker').value = curKey;
   $('#monthTitle').textContent = monthLabel(curKey);
   $('#salaryInput').value = val0(m.salary);
-  $('#expBody').innerHTML = m.expenses.length ? m.expenses.map(expRow).join('') : emptyRow(7, 'No categories — add one below.');
+  $('#expBody').innerHTML = m.expenses.length ? m.expenses.map(expRow).join('') : emptyRow(8, 'No categories — add one below.');
   expSelected = new Set([...expSelected].filter(id => m.expenses.some(r => r.id === id)));
   updateExpSelection();
-  $('#invBody').innerHTML = m.investments.length ? m.investments.map(invRow).join('') : emptyRow(5, 'No investments this month — add SIPs, lump sums or redemptions.');
+  $('#invBody').innerHTML = m.investments.length ? m.investments.map(invRow).join('') : emptyRow(7, 'No investments this month — add SIPs, lump sums or redemptions.');
   renderMyCards(); renderMyUtils(); renderDatalists();
   $('#cardBody').innerHTML = m.cards.length ? m.cards.map(cardRow).join('') : emptyRow(6, 'No cards this month.');
   $('#utilBody').innerHTML = m.utilities.length ? m.utilities.map(utilRow).join('') : emptyRow(7, 'No bills this month.');
@@ -1563,9 +1642,103 @@ function remCell(el, rem){
   else if(rem < 0){ el.textContent = money(-rem) + ' over'; el.className = 'amt over'; }
   else{ el.textContent = money(0); el.className = 'amt clear'; }
 }
+// Spend on a credit card lands in the statement of its bill month: on/before the bill day → that month, after it → next month.
+function billMonthOf(c, iso){
+  const y = +iso.slice(0, 4), mo = +iso.slice(5, 7), d = +iso.slice(8, 10);
+  if(d <= c.billDay) return iso.slice(0, 7);
+  return mo === 12 ? (y + 1) + '-01' : y + '-' + pad(mo + 1);
+}
+function billMonthLabel(r){ const c = cardById(String(r.mode).slice(5)); return c && r.date ? monthLabel(billMonthOf(c, r.date)) : ''; }
+function syncCardBills(){
+  const cards = db.settings.cards.filter(c => c.type === 'credit' && c.billDay && c.dueDay);
+  if(!cards.length) return null;
+  const sums = {};
+  Object.values(db.months).forEach(m => m.expenses.forEach(r => {
+    if(!onCardBill(r)) return;
+    const c = cards.find(x => 'card:' + x.id === r.mode); if(!c) return;
+    const k = c.id + '|' + billMonthOf(c, r.date); sums[k] = r2((sums[k] || 0) + num(r.amt));
+  }));
+  const touched = new Set(), now = Date.now();
+  const touch = key => { const m = db.months[key]; m.updatedAt = now; delete db.deleted.months[key]; touched.add(key); };
+  Object.keys(sums).forEach(k => {
+    const [cid, key] = k.split('|'), c = cardById(cid);
+    if(!db.months[key]){ const d = (key === curKey && draft) || templateFor(key); delete d._from; db.months[key] = d; if(key === curKey) draft = null; touch(key); }
+    const m = db.months[key], nm = c.name.trim().toLowerCase();
+    let row = m.cards.find(r => r.cid === c.id) || m.cards.find(r => !r.cid && r.name.trim().toLowerCase() === nm) || m.cards.find(r => !r.name.trim() && !num(r.bill) && !num(r.paid));
+    if(!row){ row = {id: uid('c'), name: c.name, bill: 0, paid: 0, due: '', cid: c.id, manual: false}; m.cards.push(row); touch(key); }
+    if(row.cid !== c.id || row.name !== c.name){ row.cid = c.id; row.name = c.name; touch(key); }
+    if(!row.manual && row.bill !== sums[k]){ row.bill = sums[k]; touch(key); }
+    if(!row.due){ const cy = cardCycle(c, key); if(cy){ row.due = cy.due; touch(key); } }
+  });
+  // spends moved/removed: zero out auto-filled bills that no longer have spends
+  Object.keys(db.months).forEach(key => db.months[key].cards.forEach(row => {
+    if(row.cid && !row.manual && num(row.bill) > 0 && !(row.cid + '|' + key in sums) && cards.some(c => c.id === row.cid)){ row.bill = 0; touch(key); }
+  }));
+  return touched;
+}
+// Loan EMIs: each schedule installment shows up as a bill in the month of its due date; paid state stays in step with the Loans tab.
+function linkLoanPay(r){
+  const l = db.loans[r.lid]; if(!l || !r.ei) return;
+  const full = num(r.bill) > 0 && num(r.paid) >= num(r.bill), has = Object.prototype.hasOwnProperty.call(l.payments, r.ei);
+  if(full && !has){ l.payments[r.ei] = todayISO(); touchLoan(l); }
+  else if(!full && has){ delete l.payments[r.ei]; touchLoan(l); }
+}
+function syncLoanEmis(){
+  const loans = Object.values(db.loans); if(!loans.length) return null;
+  const keys = new Set(Object.keys(db.months)); keys.add(todayKey());
+  const want = {};
+  loans.forEach(l => loanCalc(l).rows.forEach(r => { const k = r.due.slice(0, 7); if(keys.has(k)) (want[k] = want[k] || []).push({l, r}); }));
+  const touched = new Set(), now = Date.now();
+  keys.forEach(key => {
+    const list = want[key] || [];
+    if(!db.months[key]){
+      if(!list.length) return;
+      const d = (key === curKey && draft) || templateFor(key); delete d._from; db.months[key] = d; if(key === curKey) draft = null;
+      touched.add(key);
+    }
+    const m = db.months[key]; let dirty = touched.has(key);
+    const before = m.utilities.length;
+    m.utilities = m.utilities.filter(u => !u.lid || list.some(x => x.l.id === u.lid && x.r.i === u.ei));
+    if(m.utilities.length !== before) dirty = true;
+    list.forEach(({l, r}) => {
+      const bill = r2(r.emi), name = l.name + ' EMI #' + r.i;
+      let u = m.utilities.find(x => x.lid === l.id && x.ei === r.i);
+      if(!u){
+        const blank = m.utilities.find(x => !x.lid && !x.name.trim() && !num(x.bill) && !num(x.paid));
+        u = {id: uid('u'), name, category: 'Loan EMI', bill, paid: r.paid ? bill : 0, due: r.due, lid: l.id, ei: r.i};
+        if(blank) m.utilities.splice(m.utilities.indexOf(blank), 1);
+        m.utilities.push(u); dirty = true; return;
+      }
+      const paid = r.paid ? bill : (num(u.paid) >= bill && bill > 0 ? 0 : u.paid);
+      if(u.bill !== bill || u.paid !== paid || u.due !== r.due || u.name !== name){ Object.assign(u, {bill, paid, due: r.due, name}); dirty = true; }
+    });
+    if(dirty){ m.updatedAt = now; delete db.deleted.months[key]; touched.add(key); }
+  });
+  return touched;
+}
 function updateLedgerOutputs(){
+  const tc = syncCardBills(), tl = syncLoanEmis();
+  const touched = new Set([...(tc || []), ...(tl || [])]);
+  if(touched.size){
+    changed();
+    if(tl && tl.has(curKey) && !($('#utilBody').contains(document.activeElement))){
+      const mu = viewMonth(); $('#utilBody').innerHTML = mu.utilities.length ? mu.utilities.map(utilRow).join('') : emptyRow(7, 'No bills this month.');
+    }
+    if(touched.has(curKey)){
+      const m = viewMonth(), body = $('#cardBody'), ids = [...body.querySelectorAll('tr[data-id]')].map(tr => tr.dataset.id).join();
+      if(ids !== m.cards.map(r => r.id).join()) body.innerHTML = m.cards.map(cardRow).join('');
+      else $$('#cardBody tr[data-id]').forEach(tr => {
+        const r = m.cards.find(x => x.id === tr.dataset.id); if(!r) return;
+        [['bill', val0(r.bill)], ['due', r.due]].forEach(([f, v]) => { const i = $('[data-f=' + f + ']', tr); if(i && i !== document.activeElement) i.value = v; });
+      });
+    }
+  }
   const m = viewMonth(), t = totals(m);
-  $$('#expBody tr[data-id]').forEach(tr => { const r = m.expenses.find(x => x.id === tr.dataset.id); if(r) remCell($('[data-out=rem]', tr), num(r.amt) - num(r.paid)); });
+  $$('#expBody tr[data-id]').forEach(tr => {
+    const r = m.expenses.find(x => x.id === tr.dataset.id), el = r && $('[data-out=rem]', tr); if(!r) return;
+    if(onCardBill(r)){ el.textContent = 'On card bill'; el.className = 'amt clear'; el.title = 'Settled through the ' + billMonthLabel(r) + ' card bill'; }
+    else{ el.title = ''; remCell(el, num(r.amt) - num(r.paid)); }
+  });
   let overdue = 0, utilOverdue = 0;
   $$('#cardBody tr[data-id]').forEach(tr => {
     const r = m.cards.find(x => x.id === tr.dataset.id); if(!r) return;
@@ -1580,10 +1753,12 @@ function updateLedgerOutputs(){
     $('[data-out=st]', tr).innerHTML = chip(st);
   });
   const tot = (a, b, c) => `<div><span>${a[0]}</span><b>${money(a[1])}</b></div><div><span>${b[0]}</span><b>${money(b[1])}</b></div><div><span>${c[0]}</span><b class="${c[1] > 0 ? 'neg' : 'pos'}">${money(c[1])}</b></div>`;
-  $('#expTotals').innerHTML = tot(['Total amount', t.expAmt], ['Paid', t.expPaid], ['Remaining', t.expRem]);
+  const onCards = r2(m.expenses.filter(onCardBill).reduce((s, r) => s + num(r.amt), 0));
+  $('#expTotals').innerHTML = tot(['Total amount', t.expAmt], ['Paid', t.expPaid], ['Remaining', t.expRem]) + (onCards ? `<div title="Not counted above — these are paid through the credit card bill"><span>On card bills</span><b>${money(onCards)}</b></div>` : '');
   $('#cardTotals').innerHTML = tot(['Total bills', t.cardBill], ['Paid', t.cardPaid], ['Remaining', t.cardRem]);
   $('#utilTotals').innerHTML = tot(['Total bills', t.utilBill], ['Paid', t.utilPaid], ['Remaining', t.utilRem]);
-  const settled = m.expenses.filter(r => num(r.amt) > 0 && num(r.paid) >= num(r.amt)).length, withAmt = m.expenses.filter(r => num(r.amt) > 0).length;
+  const exOwn = m.expenses.filter(r => !onCardBill(r));
+  const settled = exOwn.filter(r => num(r.amt) > 0 && num(r.paid) >= num(r.amt)).length, withAmt = exOwn.filter(r => num(r.amt) > 0).length;
   $('#expMeta').textContent = withAmt ? settled + ' / ' + withAmt + ' settled' : '';
   $('#cardMeta').innerHTML = overdue ? `<span class="chip crit"><span class="d"></span>${overdue} overdue</span>` : '';
   $('#utilMeta').innerHTML = utilOverdue ? `<span class="chip crit"><span class="d"></span>${utilOverdue} overdue</span>` : '';
@@ -1595,7 +1770,8 @@ function updateLedgerOutputs(){
     <div class="hl"><span>Portfolio now (at cost)</span><b>${money(iv.close.total)}</b></div>`;
   $('#invTotals').innerHTML = `<div><span>Mutual funds</span><b>${money(iv.close.by.mf)}</b></div><div><span>Equity</span><b>${money(iv.close.by.equity)}</b></div><div><span>Other</span><b>${money(iv.close.by.other)}</b></div><div><span>Profit booked (total)</span><b class="${iv.close.profit ? 'pos' : ''}">${money(iv.close.profit)}</b></div>`;
   const activeH = iv.holdings.filter(h => h.holding > 0).length;
-  $('#invMeta').textContent = activeH ? plural(activeH, 'holding') : '';
+  const sipPend = m.investments.filter(r => r.kind === 'sip' && num(r.plan) > 0 && !num(r.inv)).length;
+  $('#invMeta').innerHTML = (activeH ? plural(activeH, 'holding') : '') + (sipPend ? ` <span class="chip warn"><span class="d"></span>${plural(sipPend, 'SIP')} to invest</span>` : '');
   updateCardSpent();
   const KI = {in: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>', out: '<path d="M3 7a2 2 0 0 1 2-2h12v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/>', ok: '<path d="M20 6 9 17l-5-5"/>', due: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>', left: '<path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.67 0 6.67-10 0-10"/>'};
   const tile = (cls, l, v, h, neg) => `<div class="mstat"><span class="ib ${cls}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${KI[cls]}</svg></span><div class="tx"><div class="l">${l}</div><div class="v ${neg ? 'neg' : ''}">${money0(v)}</div><div class="h">${h}</div></div></div>`;
@@ -1614,7 +1790,8 @@ function updateLedgerOutputs(){
     `<div class="kv"><div class="k">Still to pay<small>${t.openItems ? plural(t.openItems, 'item') + ' open' : 'all settled'}</small></div><div class="v ${t.pending > 0 ? 'neg' : 'pos'}">${money(t.pending)}</div></div>` +
     `<div class="kv"><div class="k">Net invested this month<small>Invested ${money(t.inv)} − redeemed ${money(t.red)}</small></div><div class="v">${money(t.netInv)}</div></div>` +
     kv('Available now', 'Income − paid − net invested', t.avail, 'total') +
-    kv('Left after bills &amp; investing', 'Income − commitments − net invested', t.balance, 'total');
+    (t.sipPending ? kv('SIPs still to invest', 'Planned this month, not yet invested', t.sipPending) : '') +
+    kv('Left after bills &amp; investing', 'Income − commitments − net invested' + (t.sipPending ? ' − pending SIPs' : ''), t.balance, 'total');
 }
 function setSaveState(){
   const el = $('#monthStatus'); if(!el) return;
@@ -1634,8 +1811,27 @@ function bindTable(bodySel, listName, numFields, opts){
     const m = editMonth(), r = m[listName].find(x => x.id === tr.dataset.id); if(!r) return;
     const f = inp.dataset.f;
     if(numFields.includes(f)) r[f] = opts.allowNeg ? r2(inp.value) : Math.max(0, r2(inp.value));
-    else if(f === 'due') r[f] = validISO(inp.value);
+    else if(f === 'due' || f === 'date') r[f] = validISO(inp.value);
     else r[f] = inp.value.slice(0, 80);
+    if(listName === 'expenses' && f === 'amt' && num(r.amt) > 0 && !r.date){
+      r.date = curKey === todayKey() ? todayISO() : curKey + '-01';
+      const d = $('[data-f=date]', tr); if(d) d.value = r.date;
+    }
+    if(listName === 'investments' && (f === 'inv' || f === 'red') && (num(r.inv) > 0 || num(r.red) > 0) && !r.date){
+      r.date = curKey === todayKey() ? todayISO() : curKey + '-01';
+      const d = $('[data-f=date]', tr); if(d) d.value = r.date;
+    }
+    if(listName === 'investments' && f === 'inv' && r.kind === 'sip' && num(r.inv) > 0) r.plan = r.inv;
+    if(listName === 'investments' && f === 'kind'){
+      r.kind = r.kind === 'sip' ? 'sip' : 'buy';
+      if(r.kind === 'sip' && !num(r.plan) && num(r.inv)) r.plan = r.inv;
+      changed(); renderLedger(); return;
+    }
+    if(listName === 'investments'){ const ist = $('[data-out=ist]', tr); if(ist) ist.textContent = sipText(r); }
+    if(listName === 'utilities' && f === 'paid' && r.lid) linkLoanPay(r);
+    if(listName === 'cards' && f === 'bill') r.manual = num(r.bill) > 0;
+    if(listName === 'expenses'){ const bm = $('[data-out=bm]', tr); if(bm) bm.textContent = billHint(r); }
+    if(listName === 'cards' && (f === 'bill' || f === 'name')) autoDue(r, tr);
     changed(); updateLedgerOutputs();
   });
   body.addEventListener('change', async e => {
@@ -1650,6 +1846,7 @@ function bindTable(bodySel, listName, numFields, opts){
       }
       const m = editMonth(), r = m[listName].find(x => x.id === tr.dataset.id); if(!r) return;
       r.mode = v; changed();
+      const bm = $('[data-out=bm]', tr); if(bm) bm.textContent = billHint(r);
       renderMyCards(); refreshModeSelects(); updateLedgerOutputs();
       return;
     }
@@ -1664,6 +1861,20 @@ function bindTable(bodySel, listName, numFields, opts){
       r[opts.selectField] = v; changed();
       if(opts.afterSelect) opts.afterSelect();
       updateLedgerOutputs();
+      return;
+    }
+    if(listName === 'investments' && inp.dataset.f === 'date'){
+      const key = curKey, m0 = db.months[key]; const r0 = m0 && m0.investments.find(x => x.id === tr.dataset.id);
+      const dt = validISO(inp.value), tk = dt.slice(0, 7);
+      if(!r0 || !dt || tk === key) return;
+      m0.investments.splice(m0.investments.indexOf(r0), 1); m0.updatedAt = Date.now();
+      if(!db.months[tk]){ const d = templateFor(tk); delete d._from; db.months[tk] = d; }
+      const tm = db.months[tk]; tm.investments = tm.investments.filter(x => x.name.trim() || x.inv || x.red); tm.investments.push(r0); tm.updatedAt = Date.now();
+      delete db.deleted.months[tk]; changed(); renderLedger();
+      toast('Moved to ' + monthLabel(tk), {action: {label: 'Undo', fn: () => {
+        const a = db.months[tk], b = db.months[key]; if(!a || !b) return;
+        a.investments = a.investments.filter(x => x !== r0); r0.date = ''; b.investments.push(r0); a.updatedAt = b.updatedAt = Date.now(); changed(); renderLedger();
+      }}});
       return;
     }
     if(!numFields.includes(inp.dataset.f)) return;
@@ -1683,9 +1894,12 @@ function bindTable(bodySel, listName, numFields, opts){
         const mm = db.months[key]; mm[listName].splice(Math.min(idx, mm[listName].length), 0, row);
         mm.updatedAt = Date.now(); changed(); if(curKey === key) renderLedger();
       }}});
+    }else if(b.dataset.act === 'sipdone'){
+      const r = m[listName][idx]; r.inv = num(r.plan); if(!r.date) r.date = curKey === todayKey() ? todayISO() : curKey + '-01';
+      changed(); renderLedger();
     }else if(b.dataset.act === 'payfull'){
       const r = m[listName][idx]; const amtF = 'bill' in r ? 'bill' : 'amt';
-      r.paid = r[amtF]; changed(); renderLedger();
+      r.paid = r[amtF]; if(listName === 'utilities' && r.lid) linkLoanPay(r); changed(); renderLedger();
     }
   });
 }
@@ -1725,10 +1939,17 @@ bindTable('#invBody', 'investments', ['inv', 'red'], {});
 $('#myCards').addEventListener('input', e => {
   const el = e.target, tr = el.closest('tr[data-id]'); if(!tr || !el.dataset.cf) return;
   const c = cardById(tr.dataset.id); if(!c) return;
-  if(el.dataset.cf === 'type') c.type = el.value === 'debit' ? 'debit' : 'credit'; else c.name = el.value.slice(0, 60);
+  if(el.dataset.cf === 'type') c.type = el.value === 'debit' ? 'debit' : 'credit';
+  else if(el.dataset.cf === 'billDay' || el.dataset.cf === 'dueDay') c[el.dataset.cf] = dayNum(el.value);
+  else c.name = el.value.slice(0, 60);
   touchSettings();
 });
-$('#myCards').addEventListener('change', e => { if(e.target.dataset.cf){ refreshModeSelects(); updateLedgerOutputs(); } });
+$('#myCards').addEventListener('change', e => {
+  if(!e.target.dataset.cf) return;
+  if(e.target.dataset.cf === 'type') renderMyCards();
+  refreshModeSelects(); updateLedgerOutputs();
+  $$('#cardBody tr[data-id]').forEach(tr => { const r = viewMonth().cards.find(x => x.id === tr.dataset.id), h = r && $('[data-out=hint]', tr); if(h) h.textContent = cardHint(r); });
+});
 $('#myCards').addEventListener('click', e => {
   const b = e.target.closest('[data-cact=del]'); if(!b) return;
   const id = b.closest('tr').dataset.id, idx = db.settings.cards.findIndex(c => c.id === id); if(idx < 0) return;
@@ -1765,7 +1986,7 @@ async function quickAddUtilBill(){
   return u.id;
 }
 $('#addMyUtil').onclick = async () => { const id = await quickAddUtilBill(); if(id){ renderMyUtils(); refreshUtilSelects(); } };
-$('#addInv').onclick = () => addRow('investments', {id: uid('v'), name: '', type: 'mf', inv: 0, red: 0}, 'name');
+$('#addInv').onclick = () => addRow('investments', {id: uid('v'), name: '', type: 'mf', inv: 0, red: 0, date: '', kind: 'buy', plan: 0}, 'name');
 $('#invPortfolio').onclick = () => {
   const iv = invSummary(curKey, viewMonth()), rows = iv.holdings;
   modal({title: 'Portfolio as of ' + monthLabel(curKey), buttons: [{label: 'Close', value: true}], html: rows.length ? `
@@ -1786,11 +2007,11 @@ $('#addCard').onclick = () => addRow('cards', {id: uid('c'), name: '', bill: 0, 
 $('#addUtil').onclick = () => addRow('utilities', {id: uid('u'), name: '', category: '', bill: 0, paid: 0, due: ''}, 'name');
 $('#addCredit').onclick = () => addRow('credits', {id: uid('k'), cat: '', amt: 0}, 'cat');
 $('#payAllExp').onclick = async () => {
-  const open = viewMonth().expenses.filter(r => num(r.amt) > num(r.paid));
+  const open = viewMonth().expenses.filter(r => num(r.amt) > num(r.paid) && !onCardBill(r));
   if(!open.length){ toast('Every expense is already fully paid'); return; }
   if(!await confirmBox('Mark all expenses paid?', 'Sets Paid = Amount for ' + plural(open.length, 'open category') + ' in ' + monthLabel(curKey) + '.', 'Mark paid')) return;
   const m = editMonth(); const before = m.expenses.map(r => r.paid);
-  m.expenses.forEach(r => { if(r.amt > r.paid) r.paid = r.amt; });
+  m.expenses.forEach(r => { if(r.amt > r.paid && !onCardBill(r)) r.paid = r.amt; });
   const key = curKey;
   changed(); renderLedger();
   toast('Marked ' + plural(open.length, 'category') + ' paid', {action: {label: 'Undo', fn: () => {
@@ -1823,6 +2044,7 @@ const OTHER = getComputedStyle(document.documentElement).getPropertyValue('--s-o
 
 $('#dashMonth').addEventListener('change', e => { dashKey = e.target.value; renderDashboard(); });
 function renderDashboard(){
+  const lt = syncLoanEmis(); if(lt && lt.size) changed();
   const keys = Object.keys(db.months).sort();
   if(!keys.length){
     $('#dashEmpty').hidden = false; $('#dashContent').hidden = true; $('#dashMonth').hidden = true;
@@ -1856,7 +2078,7 @@ function renderDashboard(){
 }
 function renderDonut(d, t){
   const box = $('#donutBox');
-  let items = d.expenses.map(r => ({name: r.cat.trim() || '(unnamed)', val: num(r.amt)})).filter(r => r.val > 0);
+  let items = d.expenses.filter(r => !onCardBill(r)).map(r => ({name: r.cat.trim() || '(unnamed)', val: num(r.amt)})).filter(r => r.val > 0);
   if(t.cardBill > 0) items.push({name: 'Credit card bills', val: t.cardBill});
   if(t.utilBill > 0) items.push({name: 'Utility bills', val: t.utilBill});
   items.sort((a, b) => b.val - a.val);
@@ -1889,7 +2111,7 @@ function renderDonut(d, t){
 }
 function renderProgress(d){
   const box = $('#progBox');
-  const items = d.expenses.filter(r => num(r.amt) > 0).map(r => ({name: r.cat.trim() || '(unnamed)', amt: num(r.amt), paid: num(r.paid)}))
+  const items = d.expenses.filter(r => num(r.amt) > 0 && !onCardBill(r)).map(r => ({name: r.cat.trim() || '(unnamed)', amt: num(r.amt), paid: num(r.paid)}))
     .concat(d.cards.filter(r => num(r.bill) > 0).map(r => ({name: r.name.trim() || '(card)', amt: num(r.bill), paid: num(r.paid), tag: 'CARD'})))
     .concat(d.utilities.filter(r => num(r.bill) > 0).map(r => ({name: r.name.trim() || '(bill)', amt: num(r.bill), paid: num(r.paid), tag: 'BILL'})));
   items.sort((a, b) => (b.amt - b.paid) - (a.amt - a.paid));
@@ -2434,7 +2656,7 @@ function buildWorkbook(){
     W.add(['Left after bills & investing (income − commitments − net invested)', t.balance], [null, 'm']);
     W.blank().add(['MONTHLY EXPENSES']);
     W.add(['Category', 'Paid via', 'Amount', 'Paid', 'Remaining', 'Status']);
-    m.expenses.filter(r => r.cat.trim() || r.amt || r.paid).forEach(r => { const rem = r.amt - r.paid; W.add([r.cat || '(unnamed)', modeLabel(r.mode), r.amt, r.paid, rem, r.amt <= 0 ? '' : rem > 0 ? 'Pending' : rem < 0 ? 'Overpaid' : 'Paid'], [null, null, 'm', 'm', 'm']); });
+    m.expenses.filter(r => r.cat.trim() || r.amt || r.paid).forEach(r => { const rem = r.amt - r.paid; W.add([r.cat || '(unnamed)', modeLabel(r.mode), r.amt, r.paid, rem, onCardBill(r) ? 'On ' + billMonthLabel(r) + ' card bill' : r.amt <= 0 ? '' : rem > 0 ? 'Pending' : rem < 0 ? 'Overpaid' : 'Paid'], [null, null, 'm', 'm', 'm']); });
     W.add(['Total', '', t.expAmt, t.expPaid, t.expAmt - t.expPaid], [null, null, 'm', 'm', 'm']);
     const pm = modeBreakdown(m);
     if(pm.length){
