@@ -1238,7 +1238,8 @@ const chip = st => st ? `<span class="chip ${st.cls}"><span class="d"></span>${e
 function loanCalc(l){
   const n = l.tenureUnit === 'years' ? l.tenure * 12 : l.tenure;
   const P = l.amount, r = l.rate / 1200;
-  const emi = (n <= 0 || P <= 0) ? 0 : (r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1));
+  // Banks charge a whole-rupee EMI; the final installment absorbs the rounding so the balance still ends at exactly 0.
+  const emi = (n <= 0 || P <= 0) ? 0 : Math.round(r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1));
   let bal = P, totalInterest = 0;
   const rows = [];
   for(let i = 1; i <= n; i++){
