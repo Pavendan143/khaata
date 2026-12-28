@@ -374,10 +374,10 @@ details.card[open]>summary{border-bottom:1px solid var(--line-2)}
 .seg{display:inline-flex;gap:4px;padding:4px;background:var(--surface-3);border:1px solid var(--line);border-radius:12px}
 .seg button{display:inline-flex;align-items:center;justify-content:center;border:0;background:none;border-radius:9px;padding:6px 14px 6px 8px;font-size:14px;font-weight:650;color:var(--ink-2);cursor:pointer;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--surface);color:var(--pri);box-shadow:var(--sh-1)}
-.seg .mi{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;margin-right:8px;flex:none}
-.seg .mi svg{width:19px;height:19px}
-.seg .mi.in{color:var(--green);background:var(--green-tint)}
-.seg .mi.out{color:var(--red);background:var(--red-tint)}
+.mi{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;margin-right:8px;flex:none}
+.mi svg{width:19px;height:19px}
+.mi.in{color:var(--green);background:var(--green-tint)}
+.mi.out{color:var(--red);background:var(--red-tint)}
 .seg .cnt{display:inline-block;margin-left:7px;min-width:18px;padding:0 5px;line-height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:700;text-align:center}
 .seg .cnt[hidden]{display:none}
 @media(max-width:720px){.seg{display:flex;width:100%}.seg button{flex:1}}
@@ -610,6 +610,8 @@ input[type=date]::-webkit-calendar-picker-indicator,input[type=month]::-webkit-c
 .dd button:hover,.dd button.act{background:var(--hover)}
 .dd button.sel{background:var(--pri-tint);color:var(--pri);font-weight:700}
 .dd button svg{flex:none}
+.dd .mi{display:inline-grid;vertical-align:middle;width:24px;height:24px;margin-right:8px}
+.dd .mi svg{width:15px;height:15px}
 .dd .grp.yr{font-size:13px;font-weight:800;letter-spacing:0;text-transform:none;color:var(--ink);padding:8px 10px;cursor:pointer;border-radius:8px;display:flex;align-items:center;gap:6px;user-select:none}
 .dd .grp.yr:hover{background:var(--hover)}
 .dd .grp.yr .car{display:inline-block;color:var(--ink-3);font-size:11px;transition:transform .12s}
@@ -1279,6 +1281,7 @@ function autoDue(r, tr){
 function modeLabel(v){
   if(!v) return '';
   if(MODES[v]) return MODES[v];
+  if(isLent(v)){ const l = db.lends[v.slice(5)]; return l ? 'Lent to ' + l.name : 'Lent (entry deleted)'; }
   if(v.startsWith('card:')){ const c = cardById(v.slice(5)); return c ? c.name + (c.type === 'debit' ? ' · Debit' : ' · Credit') : 'Removed card'; }
   return v;
 }
@@ -1287,10 +1290,12 @@ function modeOptions(sel){
   const o = (v, l) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`;
   const cards = db.settings.cards;
   let h = o('', '— Select —') + o('cash', 'Cash') + o('upi', 'UPI') + o('netbanking', 'Netbanking');
+  const lo = (v, l) => o(v, l).replace('<option', '<option data-ic="lent"');
+  h += '<optgroup label="I lent it to">' + lendList().filter(x => !x.s.settled || 'lent:' + x.l.id === sel).map(x => lo('lent:' + x.l.id, x.l.name)).join('') + (isLent(sel) && !db.lends[sel.slice(5)] ? lo(sel, modeLabel(sel)) : '') + lo('__lend', 'Someone else…') + '</optgroup>';
   h += '<optgroup label="Debit cards">' + cards.filter(c => c.type === 'debit').map(c => o('card:' + c.id, c.name)).join('') + o('debit', 'Debit card (other)') + '</optgroup>';
   h += '<optgroup label="Credit cards">' + cards.filter(c => c.type === 'credit').map(c => o('card:' + c.id, c.name)).join('') + o('credit', 'Credit card (other)') + '</optgroup>';
   if(sel && sel.startsWith('card:') && !cardById(sel.slice(5))) h += o(sel, 'Removed card');
-  else if(sel && !MODES[sel] && !sel.startsWith('card:')) h += o(sel, sel);
+  else if(sel && !MODES[sel] && !sel.startsWith('card:') && !isLent(sel)) h += o(sel, sel);
   h += '<option value="__add">＋ Add a new card…</option>';
   return h;
 }
@@ -1356,12 +1361,21 @@ function loanStats(l, c){
   return {paidN, paidAmt, leftN: c.n - paidN, leftAmt: Math.max(0, c.totalPayable - paidAmt), outstanding: Math.max(0, l.amount - paidPrin), overdue, next, pct: c.n ? Math.round(paidN / c.n * 100) : 0};
 }
 
+const isLent = v => String(v || '').startsWith('lent:');
+// Ledger expenses marked "I lent to <person>" belong to that person's account; they are read from the months, never copied.
+function lendLedgerRows(id){
+  const out = [];
+  Object.keys(db.months).forEach(k => db.months[k].expenses.forEach(r => { if(r.mode === 'lent:' + id && num(r.amt) > 0) out.push({id: r.id, amt: num(r.amt), date: r.date || k + '-01', note: r.cat.trim(), key: k}); }));
+  return out;
+}
+function lendGiven(l){ return (l.amount > 0 ? [{id: '', amt: l.amount, date: l.date, note: '', first: true}] : []).concat(l.more, lendLedgerRows(l.id)); }
 function lendStats(l){
-  const total = r2(l.more.reduce((x, r) => x + r.amt, l.amount));   // everything given so far
-  const got = r2(l.received.reduce((x, r) => x + r.amt, 0)), left = Math.max(0, r2(total - got)), settled = got >= total;
-  const status = settled ? {cls: 'good', text: 'Settled'} : l.due ? cardStatus({bill: total, paid: got, due: l.due}) : {cls: 'info', text: 'Pending'};
-  return {total, got, left, extra: Math.max(0, r2(got - total)), settled, overdue: !settled && !!l.due && l.due < todayISO(), status,
-    pct: settled ? 100 : Math.min(99, Math.floor(got / total * 100))};
+  const given = lendGiven(l), total = r2(given.reduce((x, r) => x + r.amt, 0));   // everything given so far
+  const since = given.map(r => r.date).filter(Boolean).sort()[0] || l.date;
+  const got = r2(l.received.reduce((x, r) => x + r.amt, 0)), left = Math.max(0, r2(total - got)), settled = total > 0 && got >= total;
+  const status = settled ? {cls: 'good', text: 'Settled'} : l.due ? cardStatus({bill: total, paid: got, due: l.due}) : {cls: 'info', text: total ? 'Pending' : 'No amount yet'};
+  return {given, since, total, got, left, extra: Math.max(0, r2(got - total)), settled, overdue: !settled && !!l.due && l.due < todayISO(), status,
+    pct: settled ? 100 : total ? Math.min(99, Math.floor(got / total * 100)) : 0};
 }
 
 /* =====================================================================
@@ -1550,7 +1564,7 @@ function templateFor(key){
   const m = normMonth({});
   if(p){
     m.salary = p.salary;
-    m.expenses = p.expenses.filter(r => r.cat.trim()).map(r => ({id: uid('e'), cat: r.cat, amt: 0, paid: 0, mode: r.mode}));
+    m.expenses = p.expenses.filter(r => r.cat.trim() && !isLent(r.mode)).map(r => ({id: uid('e'), cat: r.cat, amt: 0, paid: 0, mode: r.mode}));
     // Only SIPs repeat every month (pending until marked invested); one-off purchases/redemptions don't carry over.
     const seenInv = new Set();
     m.investments = p.investments.filter(r => { const k = r.type + '|' + r.name.trim().toLowerCase(); if(r.kind !== 'sip' || !r.name.trim() || seenInv.has(k)) return false; seenInv.add(k); return true; })
@@ -1717,6 +1731,24 @@ async function quickAddCard(defType){
   db.settings.cards.push(c); touchSettings(); toast('Card added');
   return c.id;
 }
+async function quickAddLend(cat){
+  let vals = null;
+  const ok = await modal({title: 'Who did you lend it to?', enterValue: true, html: `
+    <div class="field"><label class="lbl" for="ql-name">Name</label><input class="input" id="ql-name" maxlength="80" placeholder="e.g. Ravi" value="${esc(String(cat || '').trim())}"></div>
+    <div class="field"><label class="lbl" for="ql-due">Expected back (optional)</label><input class="input" id="ql-due" type="date"></div>
+    <div class="draft-note">The amount and date come from this ledger row. Track repayments in Loans → I lent.</div><div class="err-text" id="ql-err"></div>`,
+    buttons: [{label: 'Cancel', cls: 'ghost', value: false}, {label: 'Save', value: true, validate: () => {
+      const name = $('#ql-name').value.trim();
+      if(!name){ $('#ql-err').textContent = 'Enter the person’s name.'; return false; }
+      vals = {name, due: validISO($('#ql-due').value)}; return true;
+    }}]});
+  if(!ok || !vals) return null;
+  const same = lendList().find(x => x.l.name.trim().toLowerCase() === vals.name.toLowerCase());   // same person → same account
+  if(same){ if(vals.due){ same.l.due = vals.due; touchLend(same.l); changed(); } return same.l.id; }
+  const l = normLend(Object.assign({amount: 0}, vals, {id: uid('G'), createdAt: Date.now(), updatedAt: Date.now()}));
+  db.lends[l.id] = l; changed();
+  return l.id;
+}
 const emptyRow = (cols, text) => `<tr><td colspan="${cols}" class="full"><div class="mini-empty">${text}</div></td></tr>`;
 
 function renderLedger(){
@@ -1818,6 +1850,7 @@ function syncLoanEmis(){
   return touched;
 }
 function updateLedgerOutputs(){
+  updateLoanBadge();
   const tc = syncCardBills(), tl = syncLoanEmis();
   const touched = new Set([...(tc || []), ...(tl || [])]);
   if(touched.size){
@@ -1914,6 +1947,7 @@ function bindTable(bodySel, listName, numFields, opts){
     if(numFields.includes(f)) r[f] = opts.allowNeg ? r2(inp.value) : Math.max(0, r2(inp.value));
     else if(f === 'due' || f === 'date') r[f] = validISO(inp.value);
     else r[f] = inp.value.slice(0, 80);
+    if(listName === 'expenses' && f === 'amt' && isLent(r.mode)){ r.paid = r.amt; const p = $('[data-f=paid]', tr); if(p) p.value = val0(r.paid); }
     if(listName === 'expenses' && f === 'amt' && num(r.amt) > 0 && !r.date){
       r.date = curKey === todayKey() ? todayISO() : curKey + '-01';
       const d = $('[data-f=date]', tr); if(d) d.value = r.date;
@@ -1945,8 +1979,21 @@ function bindTable(bodySel, listName, numFields, opts){
         const id = await quickAddCard(); if(!id) return;
         v = 'card:' + id;
       }
+      if(v === '__lend'){
+        inp.value = cur.mode || '';
+        const id = await quickAddLend(cur.cat); if(!id) return;
+        v = 'lent:' + id;
+      }
       const m = editMonth(), r = m[listName].find(x => x.id === tr.dataset.id); if(!r) return;
       r.mode = v; changed();
+      if(isLent(v)){
+        const l = db.lends[v.slice(5)];
+        r.paid = r.amt;   // money lent has already left your hands
+        if(l && !r.cat.trim()) r.cat = 'Lent to ' + l.name;
+        renderLedger();
+        if(l) toast(num(r.amt) ? l.name + ' owes you ' + money0(lendStats(l).left) + ' in total' : 'Enter the amount you gave ' + l.name);
+        return;
+      }
       const bm = $('[data-out=bm]', tr); if(bm) bm.textContent = billHint(r);
       renderMyCards(); refreshModeSelects(); updateLedgerOutputs();
       return;
@@ -2575,7 +2622,7 @@ let selLend = ui.lendId || null;
 function touchLend(l){ l.updatedAt = Date.now(); delete db.deleted.lends[l.id]; }
 function lendList(){   // still to collect first (earliest due on top), settled at the bottom
   return Object.values(db.lends).map(l => ({l, s: lendStats(l)}))
-    .sort((a, b) => (a.s.settled - b.s.settled) || (a.l.due || '9999').localeCompare(b.l.due || '9999') || b.l.date.localeCompare(a.l.date) || a.l.name.localeCompare(b.l.name));
+    .sort((a, b) => (a.s.settled - b.s.settled) || (a.l.due || '9999').localeCompare(b.l.due || '9999') || b.s.since.localeCompare(a.s.since) || a.l.name.localeCompare(b.l.name));
 }
 function renderLends(){
   const list = lendList();
@@ -2584,7 +2631,7 @@ function renderLends(){
   $('#lendList').innerHTML = list.length ? list.map(({l, s}) => `<button class="loan-item ${l.id === selLend ? 'active' : ''}" type="button" data-lend="${esc(l.id)}">
       <div class="li-top"><span class="li-name">${esc(l.name)}</span><span class="amt">${money0(s.total)}</span></div>
       <div class="track"><div class="${s.settled ? 'done' : ''}" style="width:${s.pct}%"></div></div>
-      <div class="li-meta"><span>${s.settled ? 'Given ' + fmtDate(l.date) : money0(s.left) + ' to collect'}</span>${chip(s.status)}</div>
+      <div class="li-meta"><span>${s.settled ? 'Given ' + fmtDate(s.since) : money0(s.left) + ' to collect'}</span>${chip(s.status)}</div>
     </button>`).join('') : '<div class="mini-empty">Nothing lent yet.<br>Add one when you give someone money.</div>';
   const t = $('#lendTotals'); t.hidden = !list.length;
   t.innerHTML = `<div><span>Still to collect</span><b>${money0(list.reduce((x, o) => x + o.s.left, 0))}</b></div><div><span>Received back</span><b>${money0(list.reduce((x, o) => x + o.s.got, 0))}</b></div>`;
@@ -2599,20 +2646,20 @@ function renderLendDetail(){
   const s = lendStats(l);
   const kpi = (lab, v, h, cls) => `<div class="kpi"><div class="label">${lab}</div><div class="value ${cls || ''}">${v}</div><div class="hint">${h || '&nbsp;'}</div></div>`;
   // one history: money given and money received, newest first
-  const rows = [{r: {id: '', amt: l.amount, date: l.date, note: ''}, give: true, first: true}].concat(l.more.map(r => ({r, give: true})), l.received.map(r => ({r, give: false})))
+  const rows = s.given.map(r => ({r, give: true, first: r.first})).concat(l.received.map(r => ({r, give: false})))
     .map((o, i) => Object.assign(o, {i})).sort((a, b) => b.r.date.localeCompare(a.r.date) || b.i - a.i);
   box.innerHTML = `
-    <div class="loan-head"><div><h2>${esc(l.name)}</h2><div class="sub">Given ${fmtDate(l.date)}${l.due ? ' · expected back ' + fmtDate(l.due) : ''} ${chip(s.status)}</div>${l.note ? `<div class="sub">${esc(l.note)}</div>` : ''}</div>
+    <div class="loan-head"><div><h2>${esc(l.name)}</h2><div class="sub">Given ${fmtDate(s.since)}${l.due ? ' · expected back ' + fmtDate(l.due) : ''} ${chip(s.status)}</div>${l.note ? `<div class="sub">${esc(l.note)}</div>` : ''}</div>
       <div class="btn-row"><button class="btn ghost sm" type="button" data-ld="edit">Edit</button><button class="btn danger sm" type="button" data-ld="del">Delete</button></div></div>
     <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
-      ${kpi('Lent', money(s.total), l.more.length ? 'given ' + (l.more.length + 1) + ' times' : '')}
+      ${kpi('Lent', money(s.total), s.given.length > 1 ? 'given ' + s.given.length + ' times' : '')}
       ${kpi('Received back', money(s.got), plural(l.received.length, 'payment'), 'pos')}
       ${kpi('Still to collect', money(s.left), '', s.left ? 'neg' : 'pos')}
       ${s.extra ? kpi('Extra received', money(s.extra), 'interest or overpaid', 'pos') : ''}
     </div>
     <div class="card"><div class="card-body"><div class="prog-top"><span>Collected</span><span class="amt"><b>${s.pct}%</b></span></div><div class="track"><div class="${s.settled ? 'done' : ''}" style="width:${s.pct}%"></div></div></div></div>
-    <div class="card"><div class="card-head"><h2>History</h2><div class="btn-row">${s.settled ? '' : '<button class="btn ghost sm" type="button" data-ld="settle">✓ Full amount received</button>'}<button class="btn ghost sm" type="button" data-ld="give">+ Give more</button><button class="btn sm" type="button" data-ld="pay">+ Add repayment</button></div></div>
-      ${rows.map(({r, give, first}) => `<div class="list-row"><div><div class="t">${money(r.amt)} ${chip(give ? {cls: 'warn', text: 'Given'} : {cls: 'good', text: 'Received'})}</div><div class="s">${fmtDate(r.date)}${r.note ? ' · ' + esc(r.note) : ''}</div></div><div class="btn-row"><button class="btn ghost sm" type="button" data-ld="${first ? 'edit' : give ? 'giveedit' : 'payedit'}" data-r="${esc(r.id)}">Edit</button>${first ? '' : `<button class="btn danger sm" type="button" data-ld="${give ? 'givedel' : 'paydel'}" data-r="${esc(r.id)}">Delete</button>`}</div></div>`).join('')}
+    <div class="card"><div class="card-head"><h2>History</h2><div class="btn-row">${s.settled || !s.left ? '' : '<button class="btn ghost sm" type="button" data-ld="settle">✓ Full amount received</button>'}<button class="btn ghost sm" type="button" data-ld="give">+ Give more</button><button class="btn sm" type="button" data-ld="pay">+ Add repayment</button></div></div>
+      ${rows.map(({r, give, first}) => `<div class="list-row"><div><div class="t">${money(r.amt)} ${chip(give ? {cls: 'warn', text: 'Given'} : {cls: 'good', text: 'Received'})}</div><div class="s">${fmtDate(r.date)}${r.note ? ' · ' + esc(r.note) : ''}</div></div><div class="btn-row">${r.key ? `<button class="btn ghost sm" type="button" data-ld="ledger" data-k="${r.key}">Open in Ledger</button>` : `<button class="btn ghost sm" type="button" data-ld="${first ? 'edit' : give ? 'giveedit' : 'payedit'}" data-r="${esc(r.id)}">Edit</button>${first ? '' : `<button class="btn danger sm" type="button" data-ld="${give ? 'givedel' : 'paydel'}" data-r="${esc(r.id)}">Delete</button>`}`}</div></div>`).join('')}
     </div>`;
 }
 $('#lendList').addEventListener('click', e => {
@@ -2628,6 +2675,7 @@ $('#lendDetail').addEventListener('click', async e => {
   if(!l) return;
   if(act === 'edit') lendForm(l);
   else if(act === 'pay') repayForm(l);
+  else if(act === 'ledger'){ curKey = b.dataset.k; draft = null; showTab('ledger'); }
   else if(act === 'give') giveForm(l);
   else if(act === 'giveedit') giveForm(l, l.more.find(r => r.id === b.dataset.r));
   else if(act === 'payedit') repayForm(l, l.received.find(r => r.id === b.dataset.r));
@@ -2645,19 +2693,20 @@ $('#lendDetail').addEventListener('click', async e => {
     toast(f === 'more' ? 'Given amount deleted' : 'Repayment deleted', {action: {label: 'Undo', fn: () => { const x = db.lends[lid]; if(!x) return; x[f].push(r); touchLend(x); flushPersist(); refreshViews(); }}});
   }
   else if(act === 'del'){
-    if(!await confirmBox('Delete this entry?', 'The money lent to <b>' + esc(l.name) + '</b> and its repayment history are removed on all synced devices. You can undo right after.', 'Delete', true)) return;
+    if(!await confirmBox('Delete this entry?', 'The money lent to <b>' + esc(l.name) + '</b> and its repayment history are removed on all synced devices.' + (lendLedgerRows(l.id).length ? ' The matching Ledger rows stay as expenses.' : '') + ' You can undo right after.', 'Delete', true)) return;
     const saved = clone(db.lends[l.id] || l); delete db.lends[l.id]; db.deleted.lends[l.id] = Date.now();
     flushPersist(); renderLoans();
     toast('Entry deleted', {action: {label: 'Undo', fn: () => { saved.updatedAt = Date.now(); db.lends[saved.id] = saved; delete db.deleted.lends[saved.id]; selLend = saved.id; flushPersist(); refreshViews(); }}});
   }
 });
 async function lendForm(lend){
-  const L = lend || {name: '', amount: '', date: todayISO(), due: '', note: ''};
+  // an account started from the Ledger has no amount of its own, so its date is the first ledger entry's
+  const L = lend ? Object.assign({}, lend, lend.amount ? {} : {date: lendStats(lend).since}) : {name: '', amount: '', date: todayISO(), due: '', note: ''};
   let vals = null;
   const ok = await modal({
     title: lend ? 'Edit money lent' : 'Add money lent', enterValue: true, html: `
     <div class="field"><label class="lbl" for="ln-name">Who did you give it to?</label><input class="input" id="ln-name" maxlength="80" placeholder="e.g. Ravi" value="${esc(L.name)}"></div>
-    <div class="field"><label class="lbl" for="ln-amt">${lend && lend.more.length ? 'First amount given' : 'Amount'} (₹)</label><input class="input num" id="ln-amt" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(L.amount)}"></div>
+    <div class="field"><label class="lbl" for="ln-amt">${lend && !lend.amount ? 'Amount given outside the Ledger' : lend && lend.more.length ? 'First amount given' : 'Amount'} (₹)</label><input class="input num" id="ln-amt" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(L.amount || '')}"></div>
     <div class="row2">
       <div class="field"><label class="lbl" for="ln-date">Given on</label><input class="input" id="ln-date" type="date" value="${esc(L.date)}"></div>
       <div class="field"><label class="lbl" for="ln-due">Expected back (optional)</label><input class="input" id="ln-due" type="date" value="${esc(L.due)}"></div>
@@ -2666,7 +2715,7 @@ async function lendForm(lend){
     <div class="err-text" id="ln-err"></div>`,
     buttons: [{label: 'Cancel', cls: 'ghost', value: false}, {label: lend ? 'Save changes' : 'Add', value: true, validate: () => {
       const v = {name: $('#ln-name').value.trim(), amount: r2($('#ln-amt').value), date: validISO($('#ln-date').value), due: validISO($('#ln-due').value), note: $('#ln-note').value.trim()};
-      const err = !v.name ? 'Enter the person’s name.' : !(v.amount > 0) ? 'Enter an amount above zero.' : !v.date ? 'Pick the date you gave it.' : v.due && v.due < v.date ? 'The expected date is before the day you gave it.' : '';
+      const err = !v.name ? 'Enter the person’s name.' : !(v.amount > 0) && !(lend && (!lend.amount || lendLedgerRows(lend.id).length)) ? 'Enter an amount above zero.' : !v.date ? 'Pick the date you gave it.' : v.due && v.due < v.date ? 'The expected date is before the day you gave it.' : '';
       $('#ln-err').textContent = err; if(err) return false;
       vals = v; return true;
     }}]
@@ -3036,12 +3085,12 @@ function buildWorkbook(){
   if(lends.length){
     const G = new Sheet();
     G.add(['Person', 'Lent', 'Given on', 'Expected back', 'Received back', 'Still to collect', 'Extra received', 'Status', 'Note']);
-    lends.forEach(({l, s}) => G.add([l.name, s.total, xd(l.date), xd(l.due), s.got, s.left, s.extra, s.status.text, l.note], [null, 'm', 'd', 'd', 'm', 'm', 'm']));
+    lends.forEach(({l, s}) => G.add([l.name, s.total, xd(s.since), xd(l.due), s.got, s.left, s.extra, s.status.text, l.note], [null, 'm', 'd', 'd', 'm', 'm', 'm']));
     const add = f => lends.reduce((x, o) => x + f(o), 0);
     G.add(['Total', add(o => o.s.total), '', '', add(o => o.s.got), add(o => o.s.left), add(o => o.s.extra)], [null, 'm', null, null, 'm', 'm', 'm']);
     G.blank().add(['History']);
     G.add(['Person', 'Given', 'Received', 'Date', 'Note']);
-    lends.forEach(({l}) => [{amt: l.amount, date: l.date, note: '', give: true}].concat(l.more.map(r => Object.assign({give: true}, r)), l.received)
+    lends.forEach(({l, s}) => s.given.map(r => Object.assign({give: true}, r)).concat(l.received)
       .sort((a, b) => a.date.localeCompare(b.date)).forEach(r => G.add([l.name, r.give ? r.amt : '', r.give ? '' : r.amt, xd(r.date), r.note], [null, 'm', 'm', 'd'])));
     XLSX.utils.book_append_sheet(wb, G.build([24, 14, 13, 14, 15, 15, 14, 14, 36]), sname('Money lent'));
   }
@@ -3708,7 +3757,7 @@ if('serviceWorker' in navigator){
           h += '<div class="grp yr" role="button" tabindex="-1" aria-expanded="' + og + '" data-open="' + (og ? 1 : 0) + '"><span class="car">▸</span>' + esc(grp.label) + '</div><div class="yr-body"' + (og ? '' : ' hidden') + '>';
         } else h += '<div class="grp">' + esc(grp.label) + '</div>';
       }
-      h += '<button type="button" role="option" data-i="' + i + '"' + (o.disabled ? ' disabled' : '') + (o.dataset.short ? ' data-tree="1"' : '') + (i === el.selectedIndex ? ' class="sel" aria-selected="true"' : '') + '><span>' + esc(o.dataset.short || o.textContent) + '</span>' + (i === el.selectedIndex ? CHECK : '') + '</button>';
+      h += '<button type="button" role="option" data-i="' + i + '"' + (o.disabled ? ' disabled' : '') + (o.dataset.short ? ' data-tree="1"' : '') + (i === el.selectedIndex ? ' class="sel" aria-selected="true"' : '') + '><span>' + (o.dataset.ic === 'lent' ? document.querySelector('#loanMode .mi.out').outerHTML : '') + esc(o.dataset.short || o.textContent) + '</span>' + (i === el.selectedIndex ? CHECK : '') + '</button>';
     });
     if(grp && el.options[0] && el.options[0].dataset.short) h += '</div>';
     menu.innerHTML = h; document.body.append(menu);
