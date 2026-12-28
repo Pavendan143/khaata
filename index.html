@@ -370,6 +370,18 @@ details.card[open]>summary{border-bottom:1px solid var(--line-2)}
 .year-head.open .chev{transform:rotate(90deg)}
 .pdate{font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--input-bg);width:140px}
 
+.loans-grid[hidden]{display:none}
+.seg{display:inline-flex;gap:4px;padding:4px;background:var(--surface-3);border:1px solid var(--line);border-radius:12px}
+.seg button{display:inline-flex;align-items:center;justify-content:center;border:0;background:none;border-radius:9px;padding:6px 14px 6px 8px;font-size:14px;font-weight:650;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--pri);box-shadow:var(--sh-1)}
+.seg .mi{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;margin-right:8px;flex:none}
+.seg .mi svg{width:19px;height:19px}
+.seg .mi.in{color:var(--green);background:var(--green-tint)}
+.seg .mi.out{color:var(--red);background:var(--red-tint)}
+.seg .cnt{display:inline-block;margin-left:7px;min-width:18px;padding:0 5px;line-height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:700;text-align:center}
+.seg .cnt[hidden]{display:none}
+@media(max-width:720px){.seg{display:flex;width:100%}.seg button{flex:1}}
+
 /* ================= settings ================= */
 .data-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
 .section-title{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin:6px 0 12px}
@@ -807,8 +819,19 @@ select.input[aria-expanded=true]{border-color:var(--pri);box-shadow:0 0 0 4px va
 
   <!-- ================= LOANS ================= -->
   <section class="view" id="view-loans">
-    <div class="page-head"><div><div class="eyebrow">Borrowing</div><h2>Loans &amp; EMI</h2><p>Track every installment, see what's left and what's overdue.</p></div></div>
-    <div class="loans-grid">
+    <div class="page-head"><div><div class="eyebrow" id="loanEyebrow">Borrowing</div><h2 id="loanTitle">Loans &amp; EMI</h2><p id="loanSub"></p></div>
+      <div class="seg" id="loanMode" role="group" aria-label="Loan type"><button type="button" data-mode="borrowed"><span class="mi in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1.5v7M8.8 5.5 12 8.7l3.2-3.2"/><rect x="2.5" y="9.5" width="19" height="12" rx="2.5"/><circle cx="12" cy="15.5" r="2.8"/><path d="M5.8 12.8h.6M17.6 18.2h.6"/></svg></span>Borrowed from<span class="cnt" id="borrowCnt" hidden></span></button><button type="button" data-mode="lent"><span class="mi out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.7v-7M8.8 4.7 12 1.5l3.2 3.2"/><rect x="2.5" y="9.5" width="19" height="12" rx="2.5"/><circle cx="12" cy="15.5" r="2.8"/><path d="M5.8 12.8h.6M17.6 18.2h.6"/></svg></span>Lent to<span class="cnt" id="lentCnt" hidden></span></button></div></div>
+    <div class="loans-grid" id="paneLent" hidden>
+      <aside>
+        <div class="card">
+          <div class="card-head"><h2>Money you lent</h2><button class="btn sm" id="addLendBtn" type="button">+ Add</button></div>
+          <div id="lendList"></div>
+          <div class="totals" id="lendTotals" style="grid-template-columns:1fr 1fr" hidden></div>
+        </div>
+      </aside>
+      <div id="lendDetail"></div>
+    </div>
+    <div class="loans-grid" id="paneBorrowed">
       <aside>
         <div class="card">
           <div class="card-head"><h2>Your loans</h2><button class="btn sm" id="addLoanBtn" type="button">+ Add loan</button></div>
@@ -871,7 +894,7 @@ select.input[aria-expanded=true]{border-color:var(--pri);box-shadow:0 0 0 4px va
         <div class="card">
           <div class="card-head"><h2>Backup file (JSON)</h2></div>
           <div class="card-body">
-            <p class="note">One file holds everything — every month, every loan and its payment history. Use it to move to another device or keep a safe copy.</p>
+            <p class="note">One file holds everything — every month, every loan, money you lent and all payment history. Use it to move to another device or keep a safe copy.</p>
             <div class="btn-row">
               <button class="btn" id="exportJson" type="button">⬇ Export all data</button>
               <button class="btn ghost" id="importJson" type="button">⬆ Import backup</button>
@@ -883,7 +906,7 @@ select.input[aria-expanded=true]{border-color:var(--pri);box-shadow:0 0 0 4px va
         <div class="card">
           <div class="card-head"><h2>Excel workbook (.xlsx)</h2></div>
           <div class="card-body">
-            <p class="note">A <b>Summary</b> sheet of all months, one sheet per month, an <b>Investments</b> sheet, <b>My cards</b>, a <b>Loans</b> overview and a full EMI schedule for every loan — with real numbers and real Excel dates.</p>
+            <p class="note">A <b>Summary</b> sheet of all months, one sheet per month, an <b>Investments</b> sheet, <b>My cards</b>, a <b>Money lent</b> sheet, a <b>Loans</b> overview and a full EMI schedule for every loan — with real numbers and real Excel dates.</p>
             <button class="btn" id="exportXlsx" type="button">⬇ Export to Excel</button>
           </div>
         </div>
@@ -1025,16 +1048,18 @@ function monthShort(k){ const [y, m] = k.split('-').map(Number); return new Date
 function fmtDate(iso){ return iso ? parseISO(iso).toLocaleDateString('en-IN', {day: '2-digit', month: 'short', year: 'numeric'}) : '—'; }
 function fmtTime(ts){ return ts ? new Date(ts).toLocaleString('en-IN', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'}) : '—'; }
 function stamp(){ const d = new Date(); return todayISO() + '_' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()); }
-function plural(n, w){ return n + ' ' + w + (n === 1 ? '' : 's'); }
+function plural(n, w, many){ return n + ' ' + (n === 1 ? w : many || w + 's'); }
 
 /* =====================================================================
    DATA MODEL
-   db = { months:{'YYYY-MM':Month}, loans:{id:Loan}, deleted:{months:{key:ts}, loans:{id:ts}} }
-   Every month / loan carries updatedAt — the newest copy wins on merge.
+   db = { months:{'YYYY-MM':Month}, loans:{id:Loan}, lends:{id:Lend}, notes:{id:Note}, deleted:{<same keys>:{id:ts}} }
+   loans = money borrowed (EMIs), lends = money given to someone, with each repayment received.
+   Every record carries updatedAt — the newest copy wins on merge.
    ===================================================================== */
 const INV_TYPES = {mf: 'Mutual fund', equity: 'Equity', other: 'Other'};
 const MODES = {cash: 'Cash', upi: 'UPI', netbanking: 'Netbanking', debit: 'Debit card', credit: 'Credit card'};
-function emptyDB(){ return {months: {}, loans: {}, notes: {}, deleted: {months: {}, loans: {}, notes: {}}, settings: {cards: [], utilBills: [], updatedAt: 0}}; }
+const KINDS = ['months', 'loans', 'lends', 'notes'];   // record collections that merge, sync and carry tombstones
+function emptyDB(){ return {months: {}, loans: {}, lends: {}, notes: {}, deleted: {months: {}, loans: {}, lends: {}, notes: {}}, settings: {cards: [], utilBills: [], updatedAt: 0}}; }
 const NOTE_COLORS = {'': 'Plain', violet: 'Violet', pink: 'Pink', amber: 'Amber', green: 'Green', blue: 'Blue'};
 function normNote(n, fid){
   n = (n && typeof n === 'object') ? n : {};
@@ -1089,6 +1114,21 @@ function normLoan(l, fid){
     updatedAt: Math.max(0, Number(l.updatedAt) || 0)
   };
 }
+function normLend(l, fid){
+  l = (l && typeof l === 'object') ? l : {};
+  return {
+    id: String(l.id || fid),
+    name: String(l.name || 'Someone').slice(0, 80),
+    amount: Math.max(0, r2(l.amount)),
+    date: validISO(l.date) || todayISO(),
+    due: validISO(l.due),
+    note: String(l.note ?? '').slice(0, 300),
+    more: normRows(l.more, (r, id) => ({id, amt: Math.max(0, r2(r.amt)), date: validISO(r.date), note: String(r.note ?? '').slice(0, 120)}), 'm'),   // further amounts given later
+    received: normRows(l.received, (r, id) => ({id, amt: Math.max(0, r2(r.amt)), date: validISO(r.date), note: String(r.note ?? '').slice(0, 120)}), 'r'),
+    createdAt: Number(l.createdAt) || 0,
+    updatedAt: Math.max(0, Number(l.updatedAt) || 0)
+  };
+}
 function normDB(d){
   const out = emptyDB(); d = (d && typeof d === 'object') ? d : {};
   const mo = (d.months && typeof d.months === 'object' && !Array.isArray(d.months)) ? d.months : {};
@@ -1097,6 +1137,8 @@ function normDB(d){
   const lo = d.loans;
   if(Array.isArray(lo)) lo.forEach((l, i) => { const L = normLoan(l, 'loan' + i); out.loans[L.id] = L; });
   else if(lo && typeof lo === 'object') Object.keys(lo).forEach(k => { const L = normLoan(lo[k], k); out.loans[L.id] = L; });
+  const le = d.lends;
+  if(le && typeof le === 'object') Object.keys(le).forEach(k => { const L = normLend(le[k], k); out.lends[L.id] = L; });
   const no = d.notes;
   if(Array.isArray(no)) no.forEach((n, i) => { const N = normNote(n, 'note' + i); out.notes[N.id] = N; });
   else if(no && typeof no === 'object') Object.keys(no).forEach(k => { const N = normNote(no[k], k); out.notes[N.id] = N; });
@@ -1105,10 +1147,12 @@ function normDB(d){
   const dm = isV3 ? (del.months || {}) : del;     // v2 backups: deleted = {monthKey: ts}
   const dl = isV3 ? (del.loans || {}) : {};
   const dn = isV3 ? (del.notes || {}) : {};
+  const de = isV3 ? (del.lends || {}) : {};
+  Object.keys(de).forEach(k => { const t = num(de[k]); if(t > 0) out.deleted.lends[k] = t; });
   Object.keys(dn).forEach(k => { const t = num(dn[k]); if(t > 0) out.deleted.notes[k] = t; });
   Object.keys(dm).forEach(k => { const t = num(dm[k]); if(validKey(k) && t > 0) out.deleted.months[k] = t; });
   Object.keys(dl).forEach(k => { const t = num(dl[k]); if(t > 0) out.deleted.loans[k] = t; });
-  ['months', 'loans', 'notes'].forEach(kind => {
+  KINDS.forEach(kind => {
     Object.keys(out.deleted[kind]).forEach(k => {
       const rec = out[kind][k];
       if(rec){ if(out.deleted[kind][k] > rec.updatedAt) delete out[kind][k]; else delete out.deleted[kind][k]; }
@@ -1117,7 +1161,7 @@ function normDB(d){
   return out;
 }
 function sortObj(o){ const r = {}; Object.keys(o).sort().forEach(k => r[k] = o[k]); return r; }
-function canon(d){ return {type: 'khaata', version: 4, months: sortObj(d.months), loans: sortObj(d.loans), notes: sortObj(d.notes), settings: d.settings, deleted: {months: sortObj(d.deleted.months), loans: sortObj(d.deleted.loans), notes: sortObj(d.deleted.notes)}}; }
+function canon(d){ return {type: 'khaata', version: 4, months: sortObj(d.months), loans: sortObj(d.loans), lends: sortObj(d.lends), notes: sortObj(d.notes), settings: d.settings, deleted: {months: sortObj(d.deleted.months), loans: sortObj(d.deleted.loans), lends: sortObj(d.deleted.lends), notes: sortObj(d.deleted.notes)}}; }
 function sig(d){ return JSON.stringify(canon(d)); }
 function fileText(d){ return JSON.stringify(Object.assign({app: 'Khaata', exportedAt: new Date().toISOString()}, canon(d)), null, 2); }
 
@@ -1129,7 +1173,7 @@ function parseBackup(obj){
     const d = emptyDB(); d.months[obj.month] = normMonth(obj.data); return d;
   }
   if(Array.isArray(obj)) return normDB({loans: obj});
-  if(!obj.months && !obj.loans && !obj.notes && !obj.deleted && !obj.settings) throw new Error('This file is not a Khaata or Loan Ledger backup.');
+  if(!obj.months && !obj.loans && !obj.lends && !obj.notes && !obj.deleted && !obj.settings) throw new Error('This file is not a Khaata or Loan Ledger backup.');
   return normDB(obj);
 }
 
@@ -1137,7 +1181,7 @@ function parseBackup(obj){
 function mergeDB(base, inc){
   const out = clone(base);
   const stats = {};
-  ['months', 'loans', 'notes'].forEach(kind => {
+  KINDS.forEach(kind => {
     const B = base[kind], I = inc[kind], BD = base.deleted[kind], ID = inc.deleted[kind];
     const s = stats[kind] = {added: 0, updated: 0, kept: 0, same: 0, removed: 0};
     const keys = new Set([...Object.keys(B), ...Object.keys(I), ...Object.keys(BD), ...Object.keys(ID)]);
@@ -1310,6 +1354,14 @@ function loanStats(l, c){
     else{ if(r.due < today) overdue++; if(!next) next = r; }
   });
   return {paidN, paidAmt, leftN: c.n - paidN, leftAmt: Math.max(0, c.totalPayable - paidAmt), outstanding: Math.max(0, l.amount - paidPrin), overdue, next, pct: c.n ? Math.round(paidN / c.n * 100) : 0};
+}
+
+function lendStats(l){
+  const total = r2(l.more.reduce((x, r) => x + r.amt, l.amount));   // everything given so far
+  const got = r2(l.received.reduce((x, r) => x + r.amt, 0)), left = Math.max(0, r2(total - got)), settled = got >= total;
+  const status = settled ? {cls: 'good', text: 'Settled'} : l.due ? cardStatus({bill: total, paid: got, due: l.due}) : {cls: 'info', text: 'Pending'};
+  return {total, got, left, extra: Math.max(0, r2(got - total)), settled, overdue: !settled && !!l.due && l.due < todayISO(), status,
+    pct: settled ? 100 : Math.min(99, Math.floor(got / total * 100))};
 }
 
 /* =====================================================================
@@ -2275,7 +2327,7 @@ function renderDashLoans(key){
   }).join('');
   $('#dlMeta').textContent = money0(paid) + ' of ' + money0(total) + ' paid';
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-loan-open]'); if(b){ selLoan = b.dataset.loanOpen; showTab('loans'); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-loan-open]'); if(b){ selLoan = b.dataset.loanOpen; setLoanMode('borrowed'); showTab('loans'); } });
 
 /* =====================================================================
    HISTORY
@@ -2324,9 +2376,23 @@ const loanList = () => Object.values(db.loans).sort((a, b) => (a.createdAt - b.c
 function touchLoan(l){ l.updatedAt = Date.now(); delete db.deleted.loans[l.id]; }
 function updateLoanBadge(){
   let od = 0; Object.values(db.loans).forEach(l => od += loanStats(l).overdue);
-  const b = $('#loanBadge'); b.hidden = !od; b.textContent = od; b.title = plural(od, 'overdue EMI');
+  const lo = Object.values(db.lends).filter(l => lendStats(l).overdue).length;
+  const set = (id, n, title) => { const b = $(id); b.hidden = !n; b.textContent = n; b.title = title; };
+  const t1 = plural(od, 'overdue EMI'), t2 = plural(lo, 'overdue repayment') + ' to collect';
+  set('#borrowCnt', od, t1); set('#lentCnt', lo, t2);
+  set('#loanBadge', od + lo, [od && t1, lo && t2].filter(Boolean).join(' · '));
 }
+let loanMode = ui.loanMode === 'lent' ? 'lent' : 'borrowed';
+function setLoanMode(m){ loanMode = ui.loanMode = m; saveUI(); }
+$('#loanMode').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if(b){ setLoanMode(b.dataset.mode); renderLoans(); } });
 function renderLoans(){
+  const lent = loanMode === 'lent';
+  $$('#loanMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === loanMode));
+  $('#paneLent').hidden = !lent; $('#paneBorrowed').hidden = lent;
+  $('#loanEyebrow').textContent = lent ? 'Lending' : 'Borrowing';
+  $('#loanTitle').textContent = lent ? 'Money you lent' : 'Loans & EMI';
+  $('#loanSub').textContent = lent ? 'Who owes you, how much came back and what is still to collect.' : "Track every installment, see what's left and what's overdue.";
+  if(lent){ updateLoanBadge(); renderLends(); return; }
   const list = loanList();
   if(!db.loans[selLoan]) selLoan = list.length ? list[0].id : null;
   ui.loanId = selLoan; saveUI();
@@ -2504,6 +2570,169 @@ async function loanForm(loan, preset){
   if(activeTab !== 'loans') showTab('loans'); else renderLoans();
 }
 
+/* ---- money lent to others ---- */
+let selLend = ui.lendId || null;
+function touchLend(l){ l.updatedAt = Date.now(); delete db.deleted.lends[l.id]; }
+function lendList(){   // still to collect first (earliest due on top), settled at the bottom
+  return Object.values(db.lends).map(l => ({l, s: lendStats(l)}))
+    .sort((a, b) => (a.s.settled - b.s.settled) || (a.l.due || '9999').localeCompare(b.l.due || '9999') || b.l.date.localeCompare(a.l.date) || a.l.name.localeCompare(b.l.name));
+}
+function renderLends(){
+  const list = lendList();
+  if(!db.lends[selLend]) selLend = list.length ? list[0].l.id : null;
+  ui.lendId = selLend; saveUI();
+  $('#lendList').innerHTML = list.length ? list.map(({l, s}) => `<button class="loan-item ${l.id === selLend ? 'active' : ''}" type="button" data-lend="${esc(l.id)}">
+      <div class="li-top"><span class="li-name">${esc(l.name)}</span><span class="amt">${money0(s.total)}</span></div>
+      <div class="track"><div class="${s.settled ? 'done' : ''}" style="width:${s.pct}%"></div></div>
+      <div class="li-meta"><span>${s.settled ? 'Given ' + fmtDate(l.date) : money0(s.left) + ' to collect'}</span>${chip(s.status)}</div>
+    </button>`).join('') : '<div class="mini-empty">Nothing lent yet.<br>Add one when you give someone money.</div>';
+  const t = $('#lendTotals'); t.hidden = !list.length;
+  t.innerHTML = `<div><span>Still to collect</span><b>${money0(list.reduce((x, o) => x + o.s.left, 0))}</b></div><div><span>Received back</span><b>${money0(list.reduce((x, o) => x + o.s.got, 0))}</b></div>`;
+  renderLendDetail();
+}
+function renderLendDetail(){
+  const box = $('#lendDetail'), l = db.lends[selLend];
+  if(!l){
+    box.innerHTML = '<div class="card empty-state"><h3>Lent money to someone?</h3><p>Note who, how much and when you expect it back. Then record each repayment as it comes in.</p><button class="btn" type="button" data-ld="add">+ Add money lent</button></div>';
+    return;
+  }
+  const s = lendStats(l);
+  const kpi = (lab, v, h, cls) => `<div class="kpi"><div class="label">${lab}</div><div class="value ${cls || ''}">${v}</div><div class="hint">${h || '&nbsp;'}</div></div>`;
+  // one history: money given and money received, newest first
+  const rows = [{r: {id: '', amt: l.amount, date: l.date, note: ''}, give: true, first: true}].concat(l.more.map(r => ({r, give: true})), l.received.map(r => ({r, give: false})))
+    .map((o, i) => Object.assign(o, {i})).sort((a, b) => b.r.date.localeCompare(a.r.date) || b.i - a.i);
+  box.innerHTML = `
+    <div class="loan-head"><div><h2>${esc(l.name)}</h2><div class="sub">Given ${fmtDate(l.date)}${l.due ? ' · expected back ' + fmtDate(l.due) : ''} ${chip(s.status)}</div>${l.note ? `<div class="sub">${esc(l.note)}</div>` : ''}</div>
+      <div class="btn-row"><button class="btn ghost sm" type="button" data-ld="edit">Edit</button><button class="btn danger sm" type="button" data-ld="del">Delete</button></div></div>
+    <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+      ${kpi('Lent', money(s.total), l.more.length ? 'given ' + (l.more.length + 1) + ' times' : '')}
+      ${kpi('Received back', money(s.got), plural(l.received.length, 'payment'), 'pos')}
+      ${kpi('Still to collect', money(s.left), '', s.left ? 'neg' : 'pos')}
+      ${s.extra ? kpi('Extra received', money(s.extra), 'interest or overpaid', 'pos') : ''}
+    </div>
+    <div class="card"><div class="card-body"><div class="prog-top"><span>Collected</span><span class="amt"><b>${s.pct}%</b></span></div><div class="track"><div class="${s.settled ? 'done' : ''}" style="width:${s.pct}%"></div></div></div></div>
+    <div class="card"><div class="card-head"><h2>History</h2><div class="btn-row">${s.settled ? '' : '<button class="btn ghost sm" type="button" data-ld="settle">✓ Full amount received</button>'}<button class="btn ghost sm" type="button" data-ld="give">+ Give more</button><button class="btn sm" type="button" data-ld="pay">+ Add repayment</button></div></div>
+      ${rows.map(({r, give, first}) => `<div class="list-row"><div><div class="t">${money(r.amt)} ${chip(give ? {cls: 'warn', text: 'Given'} : {cls: 'good', text: 'Received'})}</div><div class="s">${fmtDate(r.date)}${r.note ? ' · ' + esc(r.note) : ''}</div></div><div class="btn-row"><button class="btn ghost sm" type="button" data-ld="${first ? 'edit' : give ? 'giveedit' : 'payedit'}" data-r="${esc(r.id)}">Edit</button>${first ? '' : `<button class="btn danger sm" type="button" data-ld="${give ? 'givedel' : 'paydel'}" data-r="${esc(r.id)}">Delete</button>`}</div></div>`).join('')}
+    </div>`;
+}
+$('#lendList').addEventListener('click', e => {
+  const b = e.target.closest('[data-lend]'); if(!b) return;
+  selLend = b.dataset.lend; renderLends();
+  if(window.matchMedia('(max-width:1000px)').matches) $('#lendDetail').scrollIntoView({behavior: 'smooth'});
+});
+$('#addLendBtn').onclick = () => lendForm();
+$('#lendDetail').addEventListener('click', async e => {
+  const b = e.target.closest('[data-ld]'); if(!b) return;
+  const act = b.dataset.ld, l = db.lends[selLend];
+  if(act === 'add'){ lendForm(); return; }
+  if(!l) return;
+  if(act === 'edit') lendForm(l);
+  else if(act === 'pay') repayForm(l);
+  else if(act === 'give') giveForm(l);
+  else if(act === 'giveedit') giveForm(l, l.more.find(r => r.id === b.dataset.r));
+  else if(act === 'payedit') repayForm(l, l.received.find(r => r.id === b.dataset.r));
+  else if(act === 'settle'){
+    const id = uid('r'), lid = l.id;
+    l.received.push({id, amt: lendStats(l).left, date: todayISO(), note: ''});
+    touchLend(l); flushPersist(); renderLoans();
+    toast('Marked as fully received', {action: {label: 'Undo', fn: () => { const x = db.lends[lid]; if(!x) return; x.received = x.received.filter(r => r.id !== id); touchLend(x); flushPersist(); refreshViews(); }}});
+  }
+  else if(act === 'paydel' || act === 'givedel'){
+    const f = act === 'paydel' ? 'received' : 'more';
+    const r = l[f].find(x => x.id === b.dataset.r), lid = l.id; if(!r) return;
+    l[f] = l[f].filter(x => x !== r);
+    touchLend(l); flushPersist(); renderLoans();
+    toast(f === 'more' ? 'Given amount deleted' : 'Repayment deleted', {action: {label: 'Undo', fn: () => { const x = db.lends[lid]; if(!x) return; x[f].push(r); touchLend(x); flushPersist(); refreshViews(); }}});
+  }
+  else if(act === 'del'){
+    if(!await confirmBox('Delete this entry?', 'The money lent to <b>' + esc(l.name) + '</b> and its repayment history are removed on all synced devices. You can undo right after.', 'Delete', true)) return;
+    const saved = clone(db.lends[l.id] || l); delete db.lends[l.id]; db.deleted.lends[l.id] = Date.now();
+    flushPersist(); renderLoans();
+    toast('Entry deleted', {action: {label: 'Undo', fn: () => { saved.updatedAt = Date.now(); db.lends[saved.id] = saved; delete db.deleted.lends[saved.id]; selLend = saved.id; flushPersist(); refreshViews(); }}});
+  }
+});
+async function lendForm(lend){
+  const L = lend || {name: '', amount: '', date: todayISO(), due: '', note: ''};
+  let vals = null;
+  const ok = await modal({
+    title: lend ? 'Edit money lent' : 'Add money lent', enterValue: true, html: `
+    <div class="field"><label class="lbl" for="ln-name">Who did you give it to?</label><input class="input" id="ln-name" maxlength="80" placeholder="e.g. Ravi" value="${esc(L.name)}"></div>
+    <div class="field"><label class="lbl" for="ln-amt">${lend && lend.more.length ? 'First amount given' : 'Amount'} (₹)</label><input class="input num" id="ln-amt" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(L.amount)}"></div>
+    <div class="row2">
+      <div class="field"><label class="lbl" for="ln-date">Given on</label><input class="input" id="ln-date" type="date" value="${esc(L.date)}"></div>
+      <div class="field"><label class="lbl" for="ln-due">Expected back (optional)</label><input class="input" id="ln-due" type="date" value="${esc(L.due)}"></div>
+    </div>
+    <div class="field"><label class="lbl" for="ln-note">Note (optional)</label><input class="input" id="ln-note" maxlength="300" placeholder="e.g. Given by UPI" value="${esc(L.note)}"></div>
+    <div class="err-text" id="ln-err"></div>`,
+    buttons: [{label: 'Cancel', cls: 'ghost', value: false}, {label: lend ? 'Save changes' : 'Add', value: true, validate: () => {
+      const v = {name: $('#ln-name').value.trim(), amount: r2($('#ln-amt').value), date: validISO($('#ln-date').value), due: validISO($('#ln-due').value), note: $('#ln-note').value.trim()};
+      const err = !v.name ? 'Enter the person’s name.' : !(v.amount > 0) ? 'Enter an amount above zero.' : !v.date ? 'Pick the date you gave it.' : v.due && v.due < v.date ? 'The expected date is before the day you gave it.' : '';
+      $('#ln-err').textContent = err; if(err) return false;
+      vals = v; return true;
+    }}]
+  });
+  if(!ok || !vals) return;
+  const cur = lend && db.lends[lend.id];   // a sync may have replaced the object while the form was open
+  if(cur){ Object.assign(cur, vals); touchLend(cur); toast('Changes saved'); }
+  else{ const l = normLend(Object.assign({}, vals, {id: uid('G'), createdAt: Date.now(), updatedAt: Date.now()})); db.lends[l.id] = l; selLend = l.id; toast('Added'); }
+  flushPersist(); refreshViews();
+}
+async function giveForm(lend, rec){
+  const s = lendStats(lend), R = rec || {amt: '', date: todayISO(), note: ''};
+  let vals = null, due = '';
+  const ok = await modal({
+    title: rec ? 'Edit given amount' : 'Give more money', enterValue: true, html: `
+    <p><b>${esc(lend.name)}</b> still owes you ${money(s.left)}.</p>
+    <div class="row2">
+      <div class="field"><label class="lbl" for="gv-amt">Amount given (₹)</label><input class="input num" id="gv-amt" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(R.amt)}"></div>
+      <div class="field"><label class="lbl" for="gv-date">Given on</label><input class="input" id="gv-date" type="date" value="${esc(R.date)}"></div>
+    </div>
+    <div class="field"><label class="lbl" for="gv-due">Full amount expected back (optional)</label><input class="input" id="gv-due" type="date" value="${esc(lend.due)}"></div>
+    <div class="field"><label class="lbl" for="gv-note">Note (optional)</label><input class="input" id="gv-note" maxlength="120" placeholder="e.g. UPI" value="${esc(R.note)}"></div>
+    <div class="err-text" id="gv-err"></div>`,
+    buttons: [{label: 'Cancel', cls: 'ghost', value: false}, {label: rec ? 'Save changes' : 'Add', value: true, validate: () => {
+      const v = {amt: r2($('#gv-amt').value), date: validISO($('#gv-date').value), note: $('#gv-note').value.trim()};
+      due = validISO($('#gv-due').value);
+      const err = !(v.amt > 0) ? 'Enter an amount above zero.' : !v.date ? 'Pick the date you gave it.' : due && due !== lend.due && due < v.date ? 'The expected date is before the day you gave it.' : '';
+      $('#gv-err').textContent = err; if(err) return false;
+      vals = v; return true;
+    }}]
+  });
+  if(!ok || !vals) return;
+  const cur = db.lends[lend.id]; if(!cur){ toast('That entry was deleted on another device.', {err: true}); return; }
+  const old = rec && cur.more.find(r => r.id === rec.id);
+  if(old) Object.assign(old, vals); else cur.more.push(Object.assign({id: uid('m')}, vals));
+  cur.due = due;
+  touchLend(cur); flushPersist(); refreshViews();
+  toast('Saved — ' + money0(lendStats(cur).left) + ' to collect in total');
+}
+async function repayForm(lend, rec){
+  const s = lendStats(lend), R = rec || {amt: s.left || '', date: todayISO(), note: ''};
+  let vals = null;
+  const ok = await modal({
+    title: rec ? 'Edit repayment' : 'Add repayment', enterValue: true, html: `
+    <p><b>${esc(lend.name)}</b> still owes you ${money(s.left)}.</p>
+    <div class="row2">
+      <div class="field"><label class="lbl" for="rp-amt">Amount received (₹)</label><input class="input num" id="rp-amt" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(R.amt)}"></div>
+      <div class="field"><label class="lbl" for="rp-date">Received on</label><input class="input" id="rp-date" type="date" value="${esc(R.date)}"></div>
+    </div>
+    <div class="field"><label class="lbl" for="rp-note">Note (optional)</label><input class="input" id="rp-note" maxlength="120" placeholder="e.g. UPI" value="${esc(R.note)}"></div>
+    <div class="err-text" id="rp-err"></div>`,
+    buttons: [{label: 'Cancel', cls: 'ghost', value: false}, {label: rec ? 'Save changes' : 'Add repayment', value: true, validate: () => {
+      const v = {amt: r2($('#rp-amt').value), date: validISO($('#rp-date').value), note: $('#rp-note').value.trim()};
+      const err = !(v.amt > 0) ? 'Enter an amount above zero.' : !v.date ? 'Pick the date you received it.' : '';
+      $('#rp-err').textContent = err; if(err) return false;
+      vals = v; return true;
+    }}]
+  });
+  if(!ok || !vals) return;
+  const cur = db.lends[lend.id]; if(!cur){ toast('That entry was deleted on another device.', {err: true}); return; }
+  const old = rec && cur.received.find(r => r.id === rec.id);
+  if(old) Object.assign(old, vals); else cur.received.push(Object.assign({id: uid('r')}, vals));
+  touchLend(cur); flushPersist(); refreshViews();
+  toast(lendStats(cur).settled ? 'Saved — fully settled' : 'Saved — ' + money0(lendStats(cur).left) + ' still to collect');
+}
+
 /* ---- EMI calculator ---- */
 function emiCalc(){
   const P = num($('#ec-amt').value), rate = num($('#ec-rate').value), n = Math.round(num($('#ec-n').value));
@@ -2589,7 +2818,7 @@ function download(name, text, type){
 function exportAll(silent){
   if(persistTimer) flushPersist();
   download('khaata-backup-' + stamp() + '.json', fileText(db));
-  if(!silent) toast('Exported ' + plural(Object.keys(db.months).length, 'month') + ' and ' + plural(Object.keys(db.loans).length, 'loan'));
+  if(!silent) toast('Exported ' + plural(Object.keys(db.months).length, 'month') + ', ' + plural(Object.keys(db.loans).length, 'loan') + ' and ' + plural(Object.keys(db.lends).length, 'lent entry', 'lent entries'));
 }
 $('#exportJson').onclick = () => exportAll();
 $('#importJson').onclick = () => $('#fileInput').click();
@@ -2604,13 +2833,13 @@ async function importFile(file){
   let inc;
   try{ inc = parseBackup(JSON.parse(await file.text())); }
   catch(err){ toast('Could not import: ' + (err.message || 'invalid file'), {err: true}); return; }
-  const nm = Object.keys(inc.months).length, nl = Object.keys(inc.loans).length, nn = Object.keys(inc.notes).length;
-  if(!nm && !nl && !nn && !inc.settings.cards.length && !Object.keys(inc.deleted.months).length && !Object.keys(inc.deleted.loans).length){ toast('That file has no months or loans in it.', {err: true}); return; }
+  const nm = Object.keys(inc.months).length, nl = Object.keys(inc.loans).length, nn = Object.keys(inc.notes).length, ng = Object.keys(inc.lends).length;
+  if(!nm && !nl && !nn && !ng && !inc.settings.cards.length && !Object.keys(inc.deleted.months).length && !Object.keys(inc.deleted.loans).length && !Object.keys(inc.deleted.lends).length){ toast('That file has no months or loans in it.', {err: true}); return; }
   if(persistTimer) flushPersist();
   const pv = mergeDB(db, inc).stats;
   const row = (lab, s) => `<tr><td>${lab}</td><td>${s.added}</td><td>${s.updated}</td><td>${s.kept}</td><td>${s.same}</td><td>${s.removed}</td></tr>`;
-  const html = `<p><b>${esc(file.name)}</b> contains ${plural(nm, 'month')}, ${plural(nl, 'loan')} and ${plural(nn, 'note')}.</p>
-    <table class="imp-table"><thead><tr><th></th><th>New</th><th>Newer in file</th><th>Yours newer</th><th>Same</th><th>Deleted</th></tr></thead><tbody>${row('Months', pv.months)}${row('Loans', pv.loans)}${row('Notes', pv.notes)}</tbody></table>
+  const html = `<p><b>${esc(file.name)}</b> contains ${plural(nm, 'month')}, ${plural(nl, 'loan')}, ${plural(ng, 'lent entry', 'lent entries')} and ${plural(nn, 'note')}.</p>
+    <table class="imp-table"><thead><tr><th></th><th>New</th><th>Newer in file</th><th>Yours newer</th><th>Same</th><th>Deleted</th></tr></thead><tbody>${row('Months', pv.months)}${row('Loans', pv.loans)}${row('Money lent', pv.lends)}${row('Notes', pv.notes)}</tbody></table>
     <p>Saved cards &amp; bills: ${pv.settings === 'file' ? 'the file’s list is newer and will be used' : pv.settings === 'yours' ? 'your list is newer and is kept' : 'no change'}.</p>
     <p><b>Merge</b> adds new items and takes the file's copy only where it was edited more recently — nothing newer of yours is lost.</p>
     <p><b>Replace everything</b> makes this app match the file exactly (on every synced device). A safety backup of your current data downloads first.</p>`;
@@ -2621,7 +2850,7 @@ async function importFile(file){
   }else{
     exportAll(true);
     const now = Date.now(), nd = emptyDB();
-    ['months', 'loans', 'notes'].forEach(kind => {
+    KINDS.forEach(kind => {
       Object.keys(inc[kind]).forEach(k => { nd[kind][k] = clone(inc[kind][k]); nd[kind][k].updatedAt = now; });
       Object.keys(db[kind]).forEach(k => { if(!inc[kind][k]) nd.deleted[kind][k] = now; });
       Object.keys(db.deleted[kind]).forEach(k => { if(!nd[kind][k] && !nd.deleted[kind][k]) nd.deleted[kind][k] = db.deleted[kind][k]; });
@@ -2632,7 +2861,7 @@ async function importFile(file){
   draft = null;
   writeLS(db); scheduleSync(true); scheduleDriveSync(true);
   refreshViews();
-  toast(choice === 'merge' ? 'Merged — ' + (pv.months.added + pv.months.updated) + ' month(s), ' + (pv.loans.added + pv.loans.updated) + ' loan(s) brought in' : 'Replaced with the imported file');
+  toast(choice === 'merge' ? 'Merged — ' + (pv.months.added + pv.months.updated) + ' month(s), ' + (pv.loans.added + pv.loans.updated) + ' loan(s), ' + (pv.lends.added + pv.lends.updated) + ' lent entries brought in' : 'Replaced with the imported file');
 }
 
 /* =====================================================================
@@ -2802,6 +3031,20 @@ function buildWorkbook(){
       XLSX.utils.book_append_sheet(wb, W.build([22, 14, 14, 14, 14, 16, 10, 14]), sname('Loan - ' + l.name));
     });
   }
+  // ---- money lent ----
+  const lends = lendList();
+  if(lends.length){
+    const G = new Sheet();
+    G.add(['Person', 'Lent', 'Given on', 'Expected back', 'Received back', 'Still to collect', 'Extra received', 'Status', 'Note']);
+    lends.forEach(({l, s}) => G.add([l.name, s.total, xd(l.date), xd(l.due), s.got, s.left, s.extra, s.status.text, l.note], [null, 'm', 'd', 'd', 'm', 'm', 'm']));
+    const add = f => lends.reduce((x, o) => x + f(o), 0);
+    G.add(['Total', add(o => o.s.total), '', '', add(o => o.s.got), add(o => o.s.left), add(o => o.s.extra)], [null, 'm', null, null, 'm', 'm', 'm']);
+    G.blank().add(['History']);
+    G.add(['Person', 'Given', 'Received', 'Date', 'Note']);
+    lends.forEach(({l}) => [{amt: l.amount, date: l.date, note: '', give: true}].concat(l.more.map(r => Object.assign({give: true}, r)), l.received)
+      .sort((a, b) => a.date.localeCompare(b.date)).forEach(r => G.add([l.name, r.give ? r.amt : '', r.give ? '' : r.amt, xd(r.date), r.note], [null, 'm', 'm', 'd'])));
+    XLSX.utils.book_append_sheet(wb, G.build([24, 14, 13, 14, 15, 15, 14, 14, 36]), sname('Money lent'));
+  }
   const notes = Object.values(db.notes).sort((a, b) => (b.pinned - a.pinned) || (b.updatedAt - a.updatedAt));
   if(notes.length){
     const N = new Sheet();
@@ -2813,7 +3056,7 @@ function buildWorkbook(){
 }
 $('#exportXlsx').onclick = () => {
   if(persistTimer) flushPersist();
-  if(!Object.keys(db.months).length && !Object.keys(db.loans).length && !Object.keys(db.notes).length){ toast('Nothing to export yet — add a month or a loan first.'); return; }
+  if(!Object.keys(db.months).length && !Object.keys(db.loans).length && !Object.keys(db.lends).length && !Object.keys(db.notes).length){ toast('Nothing to export yet — add a month or a loan first.'); return; }
   try{
     const wb = buildWorkbook();
     const out = XLSX.write(wb, {bookType: 'xlsx', type: 'array', compression: true});
@@ -2898,7 +3141,7 @@ async function syncNow(opts){
     const r = mergeDB(db, remote);
     if(r.changed){
       db = r.db; writeLS(db);
-      ['months', 'loans', 'notes'].forEach(k => pulled += r.stats[k].added + r.stats[k].updated + r.stats[k].removed);
+      KINDS.forEach(k => pulled += r.stats[k].added + r.stats[k].updated + r.stats[k].removed);
     }
   }
   if(pulled){ if(!db.months[curKey]) draft = draft || null; refreshViews(); }
@@ -2973,8 +3216,8 @@ async function initFolder(){
 /* ---------- data tab ---------- */
 function updateDataStats(){
   const el = $('#dataStats'); if(!el) return;
-  const last = Math.max(0, ...Object.values(db.months).map(m => m.updatedAt), ...Object.values(db.loans).map(l => l.updatedAt), ...Object.values(db.notes).map(n => n.updatedAt));
-  el.textContent = plural(Object.keys(db.months).length, 'month') + ' · ' + plural(Object.keys(db.loans).length, 'loan') + ' · ' + plural(Object.keys(db.notes).length, 'note') + ' · ' + plural(db.settings.cards.length, 'saved card') + ' · last change ' + fmtTime(last);
+  const last = Math.max(0, ...Object.values(db.months).map(m => m.updatedAt), ...Object.values(db.loans).map(l => l.updatedAt), ...Object.values(db.lends).map(l => l.updatedAt), ...Object.values(db.notes).map(n => n.updatedAt));
+  el.textContent = plural(Object.keys(db.months).length, 'month') + ' · ' + plural(Object.keys(db.loans).length, 'loan') + ' · ' + plural(Object.keys(db.lends).length, 'lent entry', 'lent entries') + ' · ' + plural(Object.keys(db.notes).length, 'note') + ' · ' + plural(db.settings.cards.length, 'saved card') + ' · last change ' + fmtTime(last);
 }
 function renderData(){ updateDataStats(); renderFolderCard(); renderMyCards(); renderMyUtils(); }
 
@@ -3194,7 +3437,7 @@ async function driveSyncNow(opts){
     const r = mergeDB(db, remote);
     if(r.changed){
       db = r.db; writeLS(db);
-      ['months', 'loans', 'notes'].forEach(k => pulled += r.stats[k].added + r.stats[k].updated + r.stats[k].removed);
+      KINDS.forEach(k => pulled += r.stats[k].added + r.stats[k].updated + r.stats[k].removed);
     }
   }
   if(pulled){ refreshViews(); }
